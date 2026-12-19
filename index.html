@@ -202,7 +202,7 @@
       <ul>
         <li>Port série : votre compte doit être dans le groupe <code>dialout</code> (<code>sudo usermod -aG dialout $USER</code>, puis se reconnecter).</li>
         <li>RM-08 : une règle udev donne l'accès au périphérique USB :<br><code>SUBSYSTEM=="hidraw", ATTRS{idVendor}=="2e3c", ATTRS{idProduct}=="5745", MODE="0660", TAG+="uaccess"</code><br>dans <code>/etc/udev/rules.d/70-rm08.rules</code>, puis <code>sudo udevadm control --reload</code> et rebrancher.</li>
-        <li>Bluetooth : si le bouton de connexion ne propose rien, activer <code>chrome://flags/#enable-experimental-web-platform-features</code>.</li>
+        <li>Bluetooth : Chrome ne le donne aux pages web qu'après un réglage. Ouvrir <code>chrome://flags/#enable-web-bluetooth</code> (à défaut <code>chrome://flags/#enable-experimental-web-platform-features</code>), choisir « Enabled », relancer le navigateur. Le service <code>bluetooth</code> du système doit tourner.</li>
       </ul>
     </div>
     <div class="card prose">

@@ -68,6 +68,13 @@ function ask(title, lines, yes = 'Continuer') {
     d.showModal();
   });
 }
+const LINUX = /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.userAgent);
+const CHROMIUM = !!window.chrome || /Chrom(e|ium)|Edg\//.test(navigator.userAgent);
+// Sous Linux, Chrome garde le Bluetooth des pages web derrière un réglage.
+const NO_BT = LINUX && CHROMIUM
+  ? 'Sous Linux, le navigateur ne donne le Bluetooth aux pages web qu\'après un réglage : ouvrir chrome://flags/#enable-web-bluetooth '
+    + '(à défaut chrome://flags/#enable-experimental-web-platform-features), choisir « Enabled », puis relancer le navigateur.'
+  : 'Ce navigateur n\'a pas le Bluetooth pour les pages web : utiliser Chrome, Edge ou Opera.';
 const why = (e) => (e && e.name === 'NotFoundError' ? 'Aucun appareil choisi.' : (e && e.message) || String(e));
 
 function setBusy(on) {
@@ -362,7 +369,7 @@ async function pollOnce() {
 
 $('link-btn').onclick = async () => {
   if (state.session) { await disconnect('Liaison fermée'); return; }
-  if (!support.bluetooth) { log('Ce navigateur n\'a pas le Bluetooth pour les pages web (Chrome, Edge ou Opera).'); $('log').hidden = false; return; }
+  if (!support.bluetooth) { log(NO_BT); $('log').hidden = false; return; }
   setBusy(true);
   $('link-text').textContent = 'Bluetooth : connexion…';
   try {
@@ -774,7 +781,10 @@ async function start() {
   if (!support.serial) missing.push('le port série');
   if (!support.hid) missing.push('l\'USB');
   if (!support.bluetooth) missing.push('le Bluetooth');
-  if (missing.length) {
+  if (missing.length === 1 && !support.bluetooth && LINUX && CHROMIUM) {
+    $('support').hidden = false;
+    $('support').textContent = NO_BT + ' Le flash du firmware, lui, marche sans cela.';
+  } else if (missing.length) {
     $('support').hidden = false;
     $('support').textContent = missing.length === 3
       ? 'Ce navigateur ne donne aux pages web ni le port série, ni l\'USB, ni le Bluetooth : la page se consulte, mais ne peut pas parler au poste. Utiliser Chrome, Edge ou Opera sur ordinateur.'
