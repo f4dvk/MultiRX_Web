@@ -3,7 +3,7 @@
 // ou si le compteur ne répond pas, il ne se passe rien : jamais une
 // opération n'attend ni n'échoue à cause de lui.
 
-export const COUNTER = '';
+export const COUNTER = 'https://f5zbc.fr/multirx/counter.php';
 
 let latest = null;
 const listeners = [];
