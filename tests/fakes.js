@@ -67,6 +67,15 @@
     async requestPort() {
       let ctl;
       const st = { buf: [] };
+      if (F.serialKind === 'link') {        // le poste allumé : la liaison des réglages sur le câble
+        const ch = await (await radio().gatt.getPrimaryService()).getCharacteristic(0xffe1);
+        ch.addEventListener('x', (e) => ctl.enqueue(new Uint8Array(e.target.value.buffer)));
+        return {
+          async open() {}, async setSignals() {}, async close() {},
+          readable: new ReadableStream({ start(c) { ctl = c; } }),
+          writable: new WritableStream({ write(chunk) { ctl.enqueue(Uint8Array.from(asc('RT950 log\r\n'))); return ch.writeValueWithoutResponse(chunk); } }),
+        };
+      }
       const handler = F.serialKind === 'rd55' ? rd55 : rt950;
       return {
         async open() {}, async setSignals() {}, async close() {},

@@ -105,7 +105,7 @@
         </tr></thead>
         <tbody></tbody>
       </table>
-      <p class="empty" id="ch-empty">Connectez le poste en Bluetooth (bandeau du bas), puis « Lire le poste ».</p>
+      <p class="empty" id="ch-empty">Connectez le poste (bandeau du bas), puis « Lire le poste ».</p>
     </div>
   </div>
 </section>
@@ -196,7 +196,8 @@
         <li><strong>Un navigateur Chrome, Edge ou Opera récent</strong>, sur ordinateur. Firefox et Safari n'ont ni le port série, ni l'USB, ni le Bluetooth pour les pages web.</li>
         <li><strong>Firmware du RT-950 et du RD-55</strong> : le câble de programmation du poste (port série USB).</li>
         <li><strong>Firmware du RM-08</strong> : son câble USB (le poste se présente comme un périphérique USB).</li>
-        <li><strong>Canaux, photo, satellites, patch SSB</strong> : le Bluetooth de l'ordinateur ; le poste doit tourner avec notre firmware, Bluetooth en service (Service → BT). Sur téléphone Android, Chrome suffit pour cette partie.</li>
+        <li><strong>Canaux, photo, satellites, patch SSB du RT-950</strong> : le même câble de programmation que pour le firmware (bouton « Câble » du bandeau du bas), poste allumé normalement, avec un firmware qui a la liaison par câble (les versions d'avant ne répondent pas : la page le dit). Le Bluetooth marche aussi.</li>
+        <li><strong>Canaux, photo, satellites, patch SSB des autres postes</strong> : le Bluetooth de l'ordinateur ; le poste doit tourner avec notre firmware, Bluetooth en service (Service → BT). Sur téléphone Android, Chrome suffit pour cette partie.</li>
       </ul>
       <h2>Sous Linux</h2>
       <ul>
@@ -230,6 +231,7 @@
     <span id="link-text">Bluetooth : poste non connecté</span>
     <span class="grow"></span>
     <label class="any" title="À cocher si le poste n'apparaît pas dans la liste"><input type="checkbox" id="link-any"> tous les appareils</label>
+    <button id="cable-btn" hidden>Câble</button>
     <button id="link-btn">Connecter le poste</button>
     <button id="log-btn" aria-expanded="false" aria-controls="log">Journal</button>
   </div>

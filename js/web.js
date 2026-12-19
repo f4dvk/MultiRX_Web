@@ -86,6 +86,49 @@ export class SerialIO {
   }
 }
 
+/** La liaison des réglages par le câble de programmation : les mêmes trames que par Bluetooth. */
+export class SerialLink {
+  static async open({ onClose = () => {} } = {}) {
+    const port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200, dataBits: 8, stopBits: 1, parity: 'none', bufferSize: 8192 });
+    try { await port.setSignals({ dataTerminalReady: true, requestToSend: true }); } catch { /* adaptateur sans lignes de contrôle */ }
+    return new SerialLink(port, onClose);
+  }
+
+  constructor(port, onClose) {
+    this.port = port;
+    this.name = 'poste';
+    this.cable = true;
+    this.onData = () => {};
+    this.closed = false;
+    this.reader = port.readable.getReader();
+    this.writer = port.writable.getWriter();
+    (async () => {
+      try {
+        for (;;) {
+          const { value, done } = await this.reader.read();
+          if (done) break;
+          if (value && value.length) this.onData(value);
+        }
+      } catch { /* câble débranché */ }
+      if (!this.closed) { this.closed = true; onClose(); }
+    })();
+  }
+
+  async write(bytes) {
+    if (this.closed) throw new LinkError('Le câble a été débranché.');
+    await this.writer.write(bytes);
+  }
+
+  async close() {
+    this.closed = true;
+    try { await this.reader.cancel(); } catch { /* déjà fermé */ }
+    try { this.reader.releaseLock(); } catch { /* idem */ }
+    try { this.writer.releaseLock(); } catch { /* idem */ }
+    try { await this.port.close(); } catch { /* idem */ }
+  }
+}
+
 // ---- USB HID -----------------------------------------------------------------------
 
 export class HidIO {
@@ -148,8 +191,21 @@ export class BleLink {
       try { await link.connect(); err = null; break; } catch (e) { err = e; await sleep(700); }
     }
     if (err) throw new LinkError('Connexion Bluetooth impossible : ' + err.message);
+    // d'abord une interrogation simple : après une reconnexion, le poste et
+    // son module peuvent mettre une seconde ou deux à se retrouver à la même vitesse
+    if (!(await link.alive(6))) {
+      link.close();
+      throw new LinkError('relié au module Bluetooth, mais le poste ne répond pas. Sur le poste : Service → BT sur ON. '
+        + 'Sinon l\'éteindre cinq secondes et le rallumer, puis reconnecter.');
+    }
+    log('Le poste répond');
     try { await link.speedUp(log); } catch { /* le poste reste à sa vitesse */ }
-    await link.probeChunk();
+    if (!(await link.alive(5))) log('Plus de réponse après le changement de vitesse');
+    await link.probeChunk(log);
+    if (!(await link.alive(5))) {
+      link.close();
+      throw new LinkError('le poste ne répond plus après l\'essai de taille d\'écriture. Merci de transmettre ce journal.');
+    }
     log(`Liaison ouverte (${link.fast ? '115 200' : '9 600'} bauds, écritures de ${link.chunk} octets)`);
     return link;
   }
@@ -248,23 +304,37 @@ export class BleLink {
     await sleep(1500);
   }
 
+  /** Le poste répond-il ? Une interrogation HELLO à la fois, jusqu'à `tries` essais. */
+  async alive(tries) {
+    for (let k = 0; k < tries; k++) {
+      this.probeSeq = ((this.probeSeq || 0x80) + 1) & 0xff;
+      const wait = this.collect(T.HELLO, 700, 1);
+      await this.write(frame(T.HELLO, this.probeSeq));
+      if ((await wait).length) return true;
+    }
+    return false;
+  }
+
   /**
    * Le navigateur ne dit pas quelle taille d'écriture la liaison accepte, et
-   * une écriture trop longue est coupée sans erreur. On envoie donc 30
-   * interrogations HELLO en une seule écriture de 180 octets et on compte les
-   * réponses : ce qui est passé donne la taille sûre.
+   * une écriture trop longue peut être coupée sans erreur. On envoie donc UNE
+   * interrogation HELLO allongée de données sans effet, en une seule
+   * écriture : si le poste y répond, cette taille passe. (Une rafale
+   * d'interrogations, essayée d'abord, bloquait le module du poste : ses 30
+   * réponses d'un coup, 2026-12-19.)
    */
-  async probeChunk() {
-    const n = 30;
-    const big = new Uint8Array(n * 6);
-    for (let i = 0; i < n; i++) big.set(frame(T.HELLO, 0x80 + i), i * 6);
-    try {
-      const wait = this.collect(T.HELLO, this.fast ? 900 : 1500, n);
-      await this.char.writeValueWithoutResponse(big);
-      const got = (await wait).length;
-      this.chunk = got >= 6 ? Math.min(180, got * 6) : 20;
-    } catch { this.chunk = 20; }
-    await sleep(150);
+  async probeChunk(log = () => {}) {
+    this.chunk = 20;
+    for (const size of [180, 100, 60]) {
+      this.probeSeq = ((this.probeSeq || 0x80) + 1) & 0xff;
+      const wait = this.collect(T.HELLO, 900, 1);
+      let sent = true;
+      try { await this.char.writeValueWithoutResponse(frame(T.HELLO, this.probeSeq, new Uint8Array(size - 6))); } catch { sent = false; }
+      const ok = sent && (await wait).length > 0;
+      log(`Écriture de ${size} octets : ${ok ? 'passe' : sent ? 'sans réponse' : 'refusée par le navigateur'}`);
+      if (ok) { this.chunk = size; return; }
+      await sleep(700);       // le poste oublie une trame restée incomplète
+    }
   }
 
   close() {

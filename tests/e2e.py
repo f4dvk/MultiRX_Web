@@ -105,6 +105,19 @@ async def run(stock):
         assert await p.js("window.__fake.rm08Done === true")
         await p.shot("e2e_flash")
 
+        # --- liaison par le câble (RT-950) : mêmes trames, texte de console mêlé ---
+        await p.js("window.__fake.serialKind = 'link'; document.querySelectorAll('#radios button')[0].click()")
+        assert await p.js("!document.getElementById('cable-btn').hidden"), "pas de bouton Câble pour le RT-950"
+        await p.js("document.getElementById('cable-btn').click()")
+        await p.wait("document.getElementById('link-text').textContent.includes('connecté par le câble')", "connexion par le câble")
+        await p.js("document.querySelector('[data-tab=channels]').click(); document.getElementById('ch-read').click()")
+        await p.wait("document.getElementById('ch-result').textContent.includes('lus')", "lecture des canaux par le câble")
+        print("ok  câble : " + await p.js("document.getElementById('link-text').textContent"))
+        await p.js("document.getElementById('link-btn').click()")
+        await p.wait("document.getElementById('link-text').textContent.includes('non connecté')", "déconnexion du câble")
+        await p.js("document.querySelector('[data-tab=firmware]').click()")
+        assert await p.js("document.querySelectorAll('#radios button')[1].click() || document.getElementById('cable-btn').hidden"), "bouton Câble montré pour le RD-55"
+
         # --- liaison : le poste simulé se dit RM-08, la page doit le suivre ---
         await p.js("document.querySelectorAll('#radios button')[1].click()")
         await p.js("document.getElementById('link-btn').click()")

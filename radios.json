@@ -3,6 +3,7 @@
     "name": "RT-950",
     "repo": "f4dvk/Sarsat_RT-950",
     "link": "serial",
+    "cable": true,
     "features": ["channels", "photo", "sats", "ssb"],
     "files": [
       { "match": "\\.btf$", "label": "Firmware" }

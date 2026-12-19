@@ -1,6 +1,6 @@
 import { Session, FORMAT, MODELS, LinkError } from './proto.js';
 import { rd55Check, rd55Flash, rt950Check, rt950Flash, rm08Check, rm08Flash } from './flash.js';
-import { SerialIO, HidIO, BleLink, support } from './web.js';
+import { SerialIO, HidIO, BleLink, SerialLink, support } from './web.js';
 import * as ch from './channels.js';
 import * as ssb from './ssb.js';
 import * as sat from './sat.js';
@@ -108,6 +108,7 @@ function selectRadio(id) {
   }
   if (!['firmware', 'help'].includes(state.tab) && !feats.includes(state.tab)) showTab('firmware');
   renderFirmware();
+  refreshLinkUi();
 }
 
 function showTab(tab) {
@@ -314,18 +315,22 @@ $('fw-go').onclick = async () => {
 function refreshLinkUi() {
   const on = !!state.session;
   $('link-dot').className = 'dot' + (state.busy ? ' busy' : on ? ' on' : '');
-  $('link-btn').textContent = on ? 'Déconnecter' : 'Connecter le poste';
+  const cable = !!state.radios[state.radio]?.cable;
+  $('link-btn').textContent = on ? 'Déconnecter' : cable ? 'Bluetooth' : 'Connecter le poste';
   $('link-btn').disabled = state.busy;
+  $('cable-btn').hidden = on || !cable;
+  $('cable-btn').disabled = state.busy;
+  $('link-any').parentElement.hidden = on;
   for (const b of document.querySelectorAll('[data-needs-link]')) b.dataset.locked = String(!on || state.busy);
   $('ch-read').disabled = $('ch-add').disabled = $('ch-import').disabled = !on || state.busy;
   $('sat-send').disabled = !on || state.busy;
   $('ph-send').disabled = !on || state.busy || !photo.jpeg;
   $('ssb-send').disabled = !on || state.busy || !ssbPatch;
   $('fw-go').disabled = state.busy || !state.fw.data;
-  let text = 'Bluetooth : poste non connecté';
+  let text = cable ? 'Poste non connecté : par le câble de programmation ou par Bluetooth' : 'Bluetooth : poste non connecté';
   if (on) {
     const s = state.status;
-    text = `${s ? MODELS[s.model] || 'Poste' : state.link.name} connecté`;
+    text = `${s ? MODELS[s.model] || 'Poste' : state.link.name} connecté${state.link.cable ? ' par le câble' : ''}`;
     if (s && s.freqHz) text += ` · ${mhz(s.freqHz)} MHz`;
   }
   $('link-text').textContent = text;
@@ -364,30 +369,42 @@ async function pollOnce() {
       if (id && id !== state.radio && !state.busy) selectRadio(id);
     }
     refreshLinkUi();
-  } catch { /* réessayé au tour suivant */ }
+  } catch (e) { if (!state.status) log('Interrogation sans réponse : ' + why(e)); }
 }
 
-$('link-btn').onclick = async () => {
+async function connect(cable) {
   if (state.session) { await disconnect('Liaison fermée'); return; }
-  if (!support.bluetooth) { log(NO_BT); $('log').hidden = false; return; }
+  if (cable && !support.serial) { log('Ce navigateur n\'a pas le port série pour les pages web : utiliser Chrome, Edge ou Opera sur ordinateur.'); $('log').hidden = false; return; }
+  if (!cable && !support.bluetooth) { log(NO_BT); $('log').hidden = false; return; }
+  const how = cable ? 'Câble' : 'Bluetooth';
   setBusy(true);
-  $('link-text').textContent = 'Bluetooth : connexion…';
+  $('link-text').textContent = how + ' : connexion…';
   try {
-    const link = await BleLink.open({ any: $('link-any').checked, log, onClose: () => disconnect('La liaison Bluetooth s\'est coupée') });
+    const link = cable
+      ? await SerialLink.open({ onClose: () => disconnect('Le câble a été débranché') })
+      : await BleLink.open({ any: $('link-any').checked, log, onClose: () => disconnect('La liaison Bluetooth s\'est coupée') });
     state.link = link;
     state.session = new Session(link);
+    if (cable) {
+      // un firmware d'avant la liaison par câble ne répond rien : on le dit au lieu d'attendre
+      const s = await state.session.exclusive(() => state.session.status(4)).catch(() => null);
+      if (!s) throw new Error('le poste ne répond pas sur le câble. Poste allumé, câble bien enfoncé ? Il faut aussi un firmware qui a la liaison par câble (voir l\'onglet Aide).');
+      log('Liaison ouverte par le câble (115 200 bauds)');
+    }
     await state.session.exclusive(() => state.session.setTime());
     setBusy(false);
     await pollOnce();
     pollTimer = setInterval(pollOnce, 3000);
   } catch (e) {
-    log('Bluetooth : ' + why(e));
+    log(how + ' : ' + why(e));
     if (!(e && e.name === 'NotFoundError')) $('log').hidden = false;
     await disconnect();
   } finally {
     setBusy(false);
   }
-};
+}
+$('link-btn').onclick = () => connect(false);
+$('cable-btn').onclick = () => connect(true);
 
 /** Une opération sur le poste : verrou, barre, message de fin. */
 async function withRadio(prefix, fn) {
