@@ -390,3 +390,26 @@ test('satellites : le catalogue du site est exploitable', { skip: existsSync(roo
   assert.ok(sel.length >= 5);
   assert.equal(sat.build(sel, 1).length, 16 + 168 * Math.min(64, sel.length));
 });
+
+test('compteur : clés admises, origine, cumul', async () => {
+  const worker = (await import('../worker/counter.js')).default;
+  const kv = new Map();
+  const env = { COUNTS: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } } };
+  const call = async (method, path, origin = 'https://f4dvk.github.io') => {
+    const r = await worker.fetch(new Request('https://c.example' + path, { method, headers: origin ? { Origin: origin } : {} }), env);
+    return { status: r.status, cors: r.headers.get('Access-Control-Allow-Origin'), body: r.status === 204 ? null : await r.json() };
+  };
+  assert.deepEqual((await call('GET', '/')).body, { counts: {} });
+  await call('POST', '/?k=flash/rt950/ok');
+  await call('POST', '/?k=flash/rt950/ok');
+  const r = await call('POST', '/?k=liaison/rm08/bluetooth');
+  assert.deepEqual(r.body.counts, { 'flash/rt950/ok': 2, 'liaison/rm08/bluetooth': 1 });
+  assert.equal(r.cors, 'https://f4dvk.github.io');
+  assert.equal((await call('POST', '/?k=flash/autre/ok')).status, 400);
+  assert.equal((await call('POST', '/?k=__proto__')).status, 400);
+  assert.equal((await call('POST', '/?k=visite', 'https://ailleurs.example')).status, 403);
+  assert.equal((await call('POST', '/?k=visite', 'http://localhost:8950')).status, 403);      // les essais ne comptent pas
+  assert.equal((await call('GET', '/', 'http://localhost:8950')).cors, 'http://localhost:8950');
+  assert.equal((await call('OPTIONS', '/')).status, 204);
+  assert.deepEqual((await call('GET', '/')).body.counts, { 'flash/rt950/ok': 2, 'liaison/rm08/bluetooth': 1 });
+});

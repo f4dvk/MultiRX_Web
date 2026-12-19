@@ -66,6 +66,8 @@ code { font-family: var(--mono); font-size: 0.9em; background: color-mix(in srgb
 }
 .radios button b { font-size: 1.05rem; }
 .radios button span { font-size: 0.78rem; color: var(--dim); font-family: var(--mono); }
+/* le nombre de flashs, sous la version */
+.radios button .uses { color: var(--accent); font-family: var(--sans); }
 .radios button[aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
 
 .notice {
@@ -92,6 +94,7 @@ main { max-width: 76rem; margin: 0 auto; padding: 1.25rem; }
 @media (max-width: 52rem) { .cols.photo { grid-template-columns: 1fr; } }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 0.8rem; padding: 1.1rem 1.2rem; min-width: 0; }
 .card + .card.go, .cols + .card { margin-top: 1rem; }
+#use-table { margin-bottom: 0.7rem; }
 .card h2 { font-size: 1.02rem; margin-bottom: 0.8rem; }
 .card p + p { margin-top: 0.6rem; }
 .prose h2:not(:first-child) { margin-top: 1.2rem; }

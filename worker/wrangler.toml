@@ -1,0 +1,9 @@
+name = "multirx-web-counter"
+main = "counter.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# l'identifiant est donné par : npx wrangler kv namespace create COUNTS
+[[kv_namespaces]]
+binding = "COUNTS"
+id = "A_REMPLACER"

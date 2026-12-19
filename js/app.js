@@ -4,6 +4,7 @@ import { SerialIO, HidIO, BleLink, SerialLink, support } from './web.js';
 import * as ch from './channels.js';
 import * as ssb from './ssb.js';
 import * as sat from './sat.js';
+import { COUNTER, count, countOnce, refresh as refreshCounts, onCounts } from './count.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -24,6 +25,10 @@ const FLASH = {
   rt950: { check: rt950Check, run: rt950Flash, accept: '.BTF,.btf' },
   rm08: { check: rm08Check, run: rm08Flash, accept: '.binX,.binx' },
 };
+
+let counts = null;
+/** Le poste relié (celui qu'il annonce), sinon celui choisi dans la page. */
+const linkedRadio = () => Object.keys(MODEL_OF).find((k) => state.status && MODEL_OF[k] === state.status.model) || state.radio;
 
 const state = {
   radios: {}, manifest: null, radio: store.get('radio', 'rt950'), tab: 'firmware',
@@ -87,7 +92,9 @@ function setBusy(on) {
 function renderRadios() {
   $('radios').replaceChildren(...Object.entries(state.radios).map(([id, r]) => {
     const latest = state.manifest?.radios[id]?.releases[0];
+    const n = counts ? counts[`flash/${id}/ok`] || 0 : null;
     const b = el('button', { type: 'button' }, el('b', {}, r.name), el('span', {}, latest ? latest.tag.replace(/^[a-z0-9]+-/, '') : '—'));
+    if (n != null) b.append(el('span', { className: 'uses', title: 'Firmwares envoyés depuis cette page, tous utilisateurs confondus' }, `${n.toLocaleString('fr-FR')} flash${n > 1 ? 's' : ''}`));
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(id === state.radio));
     b.onclick = () => selectRadio(id);
@@ -300,7 +307,9 @@ $('fw-go').onclick = async () => {
       ? 'Image de retour usine envoyée. Attendre la LED verte fixe avant d\'éteindre.'
       : `Firmware envoyé en ${s} s : le poste redémarre. Vérifier l'heure de compilation dans « À propos ».`, 'ok');
     log('Flash terminé');
+    count(`flash/${id}/ok`);
   } catch (e) {
+    if (io) count(`flash/${id}/echec`);
     meter('fw-meter', null);
     result('fw-result', 'Échec : ' + why(e), 'bad');
     log('Flash : ' + why(e));
@@ -366,6 +375,7 @@ async function pollOnce() {
     if (first) {
       log(`Poste reconnu : ${MODELS[s.model] || 'modèle ' + s.model}`);
       const id = Object.keys(MODEL_OF).find((k) => MODEL_OF[k] === s.model);
+      if (id) count(`liaison/${id}/${state.link.cable ? 'cable' : 'bluetooth'}`);
       if (id && id !== state.radio && !state.busy) selectRadio(id);
     }
     refreshLinkUi();
@@ -433,6 +443,7 @@ async function transfer(prefix, data, format, kind, signal) {
     const sec = (Date.now() - t0) / 1000;
     log(`Envoi de ${data.length} octets en ${sec.toFixed(0)} s (${s.resent} reprise(s))`);
     done = `Envoyé et vérifié par le poste en ${Math.max(1, Math.round(sec))} s.`;
+    count(`envoi/${linkedRadio()}/${{ ph: 'photo', sat: 'satellites', ssb: 'ssb' }[prefix]}`);
     return done;
   });
   return !!done;
@@ -478,6 +489,7 @@ $('ch-read').onclick = () => withRadio('ch', async (s) => {
   const all = await ch.readAll(s, (d, n) => meter('ch-meter', d, n, `canal ${d} sur ${n}`));
   Object.assign(chans, { items: all.items, aprs: all.aprs, max: all.max, read: true });
   renderChannels();
+  countOnce(`envoi/${linkedRadio()}/canaux`);
   return `${all.items.length} canal(aux) lus.`;
 });
 
@@ -826,6 +838,25 @@ async function start() {
   renderChannels();
   facts('ph-facts', [['Image', 'aucune photo choisie']]);
   refreshLinkUi();
+  if (COUNTER) {
+    onCounts((c) => { counts = c; renderRadios(); renderCounts(); });
+    refreshCounts();
+    countOnce('visite');
+  }
+}
+
+function renderCounts() {
+  const rows = [];
+  const n = (k) => (counts[k] || 0).toLocaleString('fr-FR');
+  for (const [id, r] of Object.entries(state.radios)) {
+    rows.push(el('tr', {}, el('td', {}, r.name), el('td', { className: 'num' }, n(`flash/${id}/ok`)), el('td', { className: 'num' }, n(`flash/${id}/echec`)),
+      el('td', { className: 'num' }, n(`liaison/${id}/cable`)), el('td', { className: 'num' }, n(`liaison/${id}/bluetooth`)),
+      el('td', { className: 'num' }, n(`envoi/${id}/canaux`)), el('td', { className: 'num' }, n(`envoi/${id}/photo`)),
+      el('td', { className: 'num' }, n(`envoi/${id}/satellites`)), el('td', { className: 'num' }, n(`envoi/${id}/ssb`))));
+  }
+  $('use-table').tBodies[0].replaceChildren(...rows);
+  $('use-visits').textContent = `${n('visite')} visite(s) de la page.`;
+  $('use-card').hidden = false;
 }
 start();
 
