@@ -1,0 +1,274 @@
+// Les trois portes du navigateur vers les postes : port série (câble de
+// programmation), USB HID (chargeur du RM-08) et Bluetooth (liaison des
+// postes, service FFE0).
+
+import { T, frame, ReplyParser, LinkError, sleep } from './proto.js';
+import { RM08_USB, FlashError } from './flash.js';
+
+export const support = {
+  serial: typeof navigator !== 'undefined' && 'serial' in navigator,
+  hid: typeof navigator !== 'undefined' && 'hid' in navigator,
+  bluetooth: typeof navigator !== 'undefined' && 'bluetooth' in navigator,
+};
+
+// ---- port série ------------------------------------------------------------------
+
+export class SerialIO {
+  static async open() {
+    const port = await navigator.serial.requestPort();
+    await port.open({ baudRate: 115200, dataBits: 8, stopBits: 1, parity: 'none', bufferSize: 8192 });
+    try { await port.setSignals({ dataTerminalReady: true, requestToSend: true }); } catch { /* adaptateur sans lignes de contrôle */ }
+    const io = new SerialIO(port);
+    await sleep(200);
+    await io.flush();
+    return io;
+  }
+
+  constructor(port) {
+    this.port = port;
+    this.buf = [];
+    this.have = 0;
+    this.wake = null;
+    this.dead = null;
+    this.reader = port.readable.getReader();
+    this.writer = port.writable.getWriter();
+    this.pump();
+  }
+
+  async pump() {
+    try {
+      for (;;) {
+        const { value, done } = await this.reader.read();
+        if (done) break;
+        if (value && value.length) { this.buf.push(value); this.have += value.length; }
+        if (this.wake) { const w = this.wake; this.wake = null; w(); }
+      }
+    } catch (e) {
+      this.dead = e;
+      if (this.wake) { const w = this.wake; this.wake = null; w(); }
+    }
+  }
+
+  async write(bytes) { await this.writer.write(bytes); }
+
+  async read(n, timeoutMs) {
+    const end = Date.now() + timeoutMs;
+    while (this.have < n) {
+      if (this.dead) throw new FlashError('Le port série s\'est fermé (câble débranché ?).');
+      const left = end - Date.now();
+      if (left <= 0) break;
+      let timer;
+      await new Promise((res) => { this.wake = res; timer = setTimeout(res, left); });
+      clearTimeout(timer);
+      this.wake = null;
+    }
+    const take = Math.min(n, this.have);
+    const out = new Uint8Array(take);
+    let o = 0;
+    while (o < take) {
+      const head = this.buf[0];
+      const k = Math.min(head.length, take - o);
+      out.set(head.subarray(0, k), o);
+      o += k;
+      if (k === head.length) this.buf.shift(); else this.buf[0] = head.subarray(k);
+    }
+    this.have -= take;
+    return out;
+  }
+
+  async flush() { this.buf = []; this.have = 0; }
+
+  async close() {
+    try { await this.reader.cancel(); } catch { /* déjà fermé */ }
+    try { this.reader.releaseLock(); } catch { /* idem */ }
+    try { this.writer.releaseLock(); } catch { /* idem */ }
+    try { await this.port.close(); } catch { /* idem */ }
+  }
+}
+
+// ---- USB HID -----------------------------------------------------------------------
+
+export class HidIO {
+  static async open() {
+    const list = await navigator.hid.requestDevice({ filters: [RM08_USB] });
+    const dev = list[0];
+    if (!dev) throw new FlashError('Aucun poste choisi.');
+    // le chargeur se présente « KD32 Custm HID », le firmware « Custm HID »
+    if (dev.productName && !/KD32/i.test(dev.productName))
+      throw new FlashError(`Ce périphérique (« ${dev.productName} ») est le poste allumé normalement, pas son chargeur. Éteindre, tenir EXIT + BAND, allumer.`);
+    if (!dev.opened) await dev.open();
+    return new HidIO(dev);
+  }
+
+  constructor(dev) {
+    this.dev = dev;
+    this.queue = [];
+    this.wake = null;
+    this.onReport = (e) => {
+      this.queue.push(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength));
+      if (this.wake) { const w = this.wake; this.wake = null; w(); }
+    };
+    dev.addEventListener('inputreport', this.onReport);
+  }
+
+  async send(f) { await this.dev.sendReport(0, f); }
+
+  async recv(timeoutMs) {
+    if (!this.queue.length) {
+      let timer;
+      await new Promise((res) => { this.wake = res; timer = setTimeout(res, timeoutMs); });
+      clearTimeout(timer);
+      this.wake = null;
+    }
+    return this.queue.shift() || null;
+  }
+
+  async close() {
+    this.dev.removeEventListener('inputreport', this.onReport);
+    try { await this.dev.close(); } catch { /* déjà fermé */ }
+  }
+}
+
+// ---- Bluetooth -----------------------------------------------------------------------
+
+const SERVICE = 0xffe0;
+const DATA = 0xffe1;
+const CONTROL = '0000ff31-0000-1000-8000-00805f9b34fb';
+
+export class BleLink {
+  /** `any` : proposer tous les appareils (module qui n'annonce ni son service ni un nom connu). */
+  static async open({ any = false, onClose = () => {}, log = () => {} } = {}) {
+    const opts = any
+      ? { acceptAllDevices: true, optionalServices: [SERVICE] }
+      : { filters: [{ services: [SERVICE] }, { name: 'walkie-talkie' }, { name: 'WX_UART2BLE' }], optionalServices: [SERVICE] };
+    const device = await navigator.bluetooth.requestDevice(opts);
+    const link = new BleLink(device, onClose);
+    let err;
+    for (let k = 0; k < 3; k++) {
+      try { await link.connect(); err = null; break; } catch (e) { err = e; await sleep(700); }
+    }
+    if (err) throw new LinkError('Connexion Bluetooth impossible : ' + err.message);
+    try { await link.speedUp(log); } catch { /* le poste reste à sa vitesse */ }
+    await link.probeChunk();
+    log(`Liaison ouverte (${link.fast ? '115 200' : '9 600'} bauds, écritures de ${link.chunk} octets)`);
+    return link;
+  }
+
+  constructor(device, onClose) {
+    this.device = device;
+    this.name = device.name || 'poste';
+    this.onData = () => {};
+    this.chunk = 20;
+    this.fast = false;
+    this.closed = false;
+    this.tail = Promise.resolve();
+    device.addEventListener('gattserverdisconnected', () => { if (!this.closed) { this.closed = true; onClose(); } });
+  }
+
+  async connect() {
+    const gatt = await this.device.gatt.connect();
+    const service = await gatt.getPrimaryService(SERVICE);
+    this.char = await service.getCharacteristic(DATA);
+    this.control = await service.getCharacteristic(CONTROL).catch(() => null);
+    this.char.addEventListener('characteristicvaluechanged', (e) => {
+      const v = e.target.value;
+      this.onData(new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)));
+    });
+    await this.char.startNotifications();
+  }
+
+  // une trame entière à la fois : leurs morceaux ne doivent pas se mêler
+  write(bytes) {
+    const run = this.tail.then(() => this.writeNow(bytes));
+    this.tail = run.catch(() => {});
+    return run;
+  }
+
+  async writeNow(bytes) {
+    for (let o = 0; o < bytes.length; o += this.chunk) {
+      const part = bytes.subarray(o, Math.min(o + this.chunk, bytes.length));
+      for (let tries = 0; ; tries++) {
+        if (this.closed) throw new LinkError("La liaison Bluetooth s'est coupée.");
+        try { await this.char.writeValueWithoutResponse(part); break; } catch (e) {
+          if (tries > 20) throw new LinkError('Écriture Bluetooth impossible : ' + e.message);
+          await sleep(15);
+        }
+      }
+    }
+  }
+
+  /** Attend les réponses d'un type pendant `ms` ; rend leurs données. */
+  async collect(type, ms, stopAt = Infinity) {
+    const parser = new ReplyParser();
+    const got = [];
+    const prev = this.onData;
+    let done;
+    const end = new Promise((r) => { done = r; });
+    this.onData = (c) => {
+      for (const r of parser.feed(c)) if (r.type === (type | 0x80)) got.push(r);
+      if (got.length >= stopAt) done();
+    };
+    await Promise.race([end, sleep(ms)]);
+    this.onData = prev;
+    return got;
+  }
+
+  /**
+   * Le module démarre à 9600 bauds côté poste. On demande au poste de passer
+   * à 115200 (trame SPEED), puis au module (20 octets sur sa caractéristique
+   * de commande : 3F 3F 3F 3F, le sélecteur, 15 valeurs de 0 à 98). Un poste
+   * qui ne connaît pas SPEED, ou un module sans cette caractéristique, reste
+   * comme il est. Si le poste ne répond plus après le changement, le module
+   * est remis à 9600 : le poste y revient de lui-même.
+   */
+  async speedUp(log) {
+    if (!this.control) return;
+    let seq = 0x40;
+    const ask = async (sel) => {
+      for (let k = 0; k < 2; k++) {
+        seq = (seq + 1) & 0xff;
+        const wait = this.collect(T.SPEED, 700, 1);
+        await this.write(frame(T.SPEED, seq, Uint8Array.of(sel)));
+        const r = (await wait).find((x) => x.seq === seq && x.payload.length >= 2);
+        if (r) return r.payload[1];
+      }
+      return null;
+    };
+    const module = async (sel) => {
+      const v = Uint8Array.from({ length: 20 }, (_, i) => (i < 4 ? 0x3f : i === 4 ? sel : Math.floor(Math.random() * 99)));
+      let ok = true;
+      try { await this.control.writeValueWithResponse(v); } catch { ok = false; }
+      await sleep(250);
+      return ok;
+    };
+    if ((await ask(2)) == null) return;         // le poste ne connaît pas SPEED
+    if ((await module(2)) && (await ask(0xff)) === 2) { this.fast = true; return; }
+    log('Passage à 115 200 bauds refusé : retour à 9 600');
+    await module(0);
+    await sleep(1500);
+  }
+
+  /**
+   * Le navigateur ne dit pas quelle taille d'écriture la liaison accepte, et
+   * une écriture trop longue est coupée sans erreur. On envoie donc 30
+   * interrogations HELLO en une seule écriture de 180 octets et on compte les
+   * réponses : ce qui est passé donne la taille sûre.
+   */
+  async probeChunk() {
+    const n = 30;
+    const big = new Uint8Array(n * 6);
+    for (let i = 0; i < n; i++) big.set(frame(T.HELLO, 0x80 + i), i * 6);
+    try {
+      const wait = this.collect(T.HELLO, this.fast ? 900 : 1500, n);
+      await this.char.writeValueWithoutResponse(big);
+      const got = (await wait).length;
+      this.chunk = got >= 6 ? Math.min(180, got * 6) : 20;
+    } catch { this.chunk = 20; }
+    await sleep(150);
+  }
+
+  close() {
+    this.closed = true;
+    try { this.device.gatt.disconnect(); } catch { /* déjà coupée */ }
+  }
+}

@@ -1,0 +1,50 @@
+name: Publier le site
+
+# Le site est reconstruit à chaque changement, et toutes les heures pour
+# reprendre les dernières publications des dépôts et les éléments des
+# satellites. « Run workflow » le relance à la main après une publication.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Publications et satellites
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PREVIOUS_SITE: ${{ steps.pages.outputs.base_url }}
+        run: node tools/sync.mjs .
+      - name: Essais
+        run: node --test tests/all.test.mjs
+      - name: Assembler
+        run: |
+          mkdir _site
+          cp -r index.html radios.json css js firmware data _site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deploy

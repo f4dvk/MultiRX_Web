@@ -1,0 +1,10 @@
+{
+  "name": "multirx-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node tools/sync.mjs",
+    "test": "node --test tests/all.test.mjs",
+    "serve": "python3 -m http.server 8950"
+  }
+}

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MultiRX Web — firmware et réglages des postes</title>
+<meta name="description" content="Mettre à jour le firmware des postes RT-950, RD-55 et RM-08 et régler leurs canaux, satellites, photo SSTV et patch SSB, depuis le navigateur.">
+<link rel="stylesheet" href="css/app.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M6 21l5-10 5 7 4-5 6 8' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <div>
+      <h1>MultiRX Web</h1>
+      <p>Firmware et réglages des postes, depuis le navigateur</p>
+    </div>
+  </div>
+  <div class="radios" id="radios" role="radiogroup" aria-label="Poste"></div>
+</header>
+
+<div class="notice" id="support" hidden></div>
+
+<nav class="tasks" id="tasks" role="tablist" aria-label="Opérations">
+  <button role="tab" data-tab="firmware">Firmware</button>
+  <button role="tab" data-tab="channels">Canaux</button>
+  <button role="tab" data-tab="photo">Photo SSTV</button>
+  <button role="tab" data-tab="sats">Satellites</button>
+  <button role="tab" data-tab="ssb">Patch SSB</button>
+  <button role="tab" data-tab="help">Aide</button>
+</nav>
+
+<main>
+
+<!-- ===================================================== Firmware -->
+<section id="tab-firmware" class="tab" hidden>
+  <div class="cols">
+    <div class="card">
+      <h2>1 · Le fichier</h2>
+      <div class="field">
+        <label for="fw-release">Version</label>
+        <select id="fw-release"></select>
+      </div>
+      <div class="field" id="fw-file-field" hidden>
+        <label for="fw-file">Fichier</label>
+        <select id="fw-file"></select>
+      </div>
+      <dl class="facts" id="fw-facts"></dl>
+      <p class="hint" id="fw-fresh" hidden></p>
+      <details class="notes" id="fw-notes" hidden><summary>Notes de cette version</summary><pre></pre></details>
+      <div class="or"><span>ou</span></div>
+      <div class="field">
+        <label for="fw-local">Un fichier de cet ordinateur</label>
+        <input type="file" id="fw-local">
+        <button class="link" id="fw-local-clear" hidden>Revenir aux versions publiées</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2 · Le poste en mode mise à jour</h2>
+      <div class="field" id="fw-mode-field" hidden>
+        <label><input type="radio" name="fw-mode" value="normal" checked> Poste allumé normalement</label>
+        <label><input type="radio" name="fw-mode" value="direct"> Mode de secours (le poste ne démarre plus)</label>
+      </div>
+      <ol class="steps" id="fw-steps"></ol>
+      <p class="hint" id="fw-warn"></p>
+    </div>
+  </div>
+
+  <div class="card go">
+    <h2>3 · Envoyer</h2>
+    <div class="run">
+      <button class="primary" id="fw-go">Choisir le poste et flasher</button>
+      <div class="meter" id="fw-meter" hidden>
+        <div class="bar"><i></i></div>
+        <span class="pct"></span>
+      </div>
+    </div>
+    <p class="result" id="fw-result" role="status"></p>
+  </div>
+</section>
+
+<!-- ===================================================== Canaux -->
+<section id="tab-channels" class="tab" hidden>
+  <div class="card">
+    <div class="toolbar">
+      <h2>Canaux mémoire</h2>
+      <span class="count" id="ch-count"></span>
+      <span class="grow"></span>
+      <button id="ch-read" data-needs-link>Lire le poste</button>
+      <button id="ch-add" data-needs-link>Ajouter</button>
+      <button id="ch-import" data-needs-link>Importer un CSV</button>
+      <button id="ch-export">Exporter en CSV</button>
+      <input type="file" id="ch-file" accept=".csv,text/csv" hidden>
+    </div>
+    <div class="meter" id="ch-meter" hidden><div class="bar"><i></i></div><span class="pct"></span></div>
+    <p class="result" id="ch-result" role="status"></p>
+    <div class="tablewrap">
+      <table id="ch-table">
+        <thead><tr>
+          <th class="num">N°</th><th>Nom</th><th class="num">Réception</th><th class="num">Émission</th>
+          <th>Puiss.</th><th>Largeur</th><th>Mod.</th><th class="num">CTCSS RX</th><th class="num">CTCSS TX</th><th>Locator</th><th></th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="empty" id="ch-empty">Connectez le poste en Bluetooth (bandeau du bas), puis « Lire le poste ».</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== Photo -->
+<section id="tab-photo" class="tab" hidden>
+  <div class="cols photo">
+    <div class="card">
+      <h2>La photo à émettre en SSTV</h2>
+      <div class="stage" id="ph-stage">
+        <canvas id="ph-canvas" width="640" height="496"></canvas>
+        <p class="drop" id="ph-drop">Déposer une photo ici, ou la choisir ci-contre.<br>Elle se recadre à la souris : glisser pour déplacer, molette pour agrandir.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Réglages</h2>
+      <div class="field"><label for="ph-file">Photo</label><input type="file" id="ph-file" accept="image/*"></div>
+      <div class="field">
+        <label for="ph-def">Définition</label>
+        <select id="ph-def">
+          <option value="640x496">640 × 496 (PD120 en pleine définition)</option>
+          <option value="320x256">320 × 256 (transfert plus court)</option>
+        </select>
+      </div>
+      <div class="field"><label for="ph-zoom">Agrandissement</label><input type="range" id="ph-zoom" min="1" max="6" step="0.01" value="1"></div>
+      <div class="field"><label for="ph-q">Qualité JPEG <output id="ph-q-out">60</output></label><input type="range" id="ph-q" min="10" max="95" step="1" value="60"></div>
+      <dl class="facts" id="ph-facts"></dl>
+      <div class="run">
+        <button class="primary" id="ph-send" data-needs-link disabled>Envoyer au poste</button>
+        <button id="ph-cancel" hidden>Annuler</button>
+      </div>
+      <div class="meter" id="ph-meter" hidden><div class="bar"><i></i></div><span class="pct"></span></div>
+      <p class="result" id="ph-result" role="status"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== Satellites -->
+<section id="tab-sats" class="tab" hidden>
+  <div class="card">
+    <div class="toolbar">
+      <h2>Satellites</h2>
+      <span class="count" id="sat-count"></span>
+      <span class="grow"></span>
+      <input type="search" id="sat-search" placeholder="Chercher un nom, un numéro…" aria-label="Chercher un satellite">
+      <button id="sat-auto">Choix d'office</button>
+      <button id="sat-none">Tout décocher</button>
+      <button class="primary" id="sat-send" data-needs-link>Envoyer la table au poste</button>
+    </div>
+    <p class="hint" id="sat-info"></p>
+    <div class="meter" id="sat-meter" hidden><div class="bar"><i></i></div><span class="pct"></span></div>
+    <p class="result" id="sat-result" role="status"></p>
+    <div class="tablewrap">
+      <table id="sat-table">
+        <thead><tr><th></th><th>Satellite</th><th class="num">NORAD</th><th>Émetteurs envoyés au poste</th><th>Éléments</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== SSB -->
+<section id="tab-ssb" class="tab" hidden>
+  <div class="cols">
+    <div class="card">
+      <h2>Patch SSB du récepteur HF</h2>
+      <p>Le récepteur HF du poste (SI4732) ne reçoit la BLU qu'avec un patch qui appartient à Silicon Labs. Il n'est ni dans nos firmwares ni sur ce site : il se trouve dans le <strong>fichier de mise à jour d'origine du constructeur</strong>, que vous possédez avec votre poste.</p>
+      <p>Choisissez ce fichier (<code>.BTF</code> ou <code>.binX</code> du firmware Radtel) : la page y cherche le patch, vérifie son empreinte, et l'envoie au poste. Le fichier ne quitte pas votre ordinateur.</p>
+      <div class="field"><label for="ssb-file">Fichier de mise à jour d'origine</label><input type="file" id="ssb-file"></div>
+      <p class="result" id="ssb-found" role="status"></p>
+    </div>
+    <div class="card">
+      <h2>Envoi</h2>
+      <dl class="facts" id="ssb-facts"></dl>
+      <div class="run"><button class="primary" id="ssb-send" data-needs-link disabled>Envoyer le patch au poste</button></div>
+      <div class="meter" id="ssb-meter" hidden><div class="bar"><i></i></div><span class="pct"></span></div>
+      <p class="result" id="ssb-result" role="status"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== Aide -->
+<section id="tab-help" class="tab" hidden>
+  <div class="cols">
+    <div class="card prose">
+      <h2>Ce qu'il faut</h2>
+      <ul>
+        <li><strong>Un navigateur Chrome, Edge ou Opera récent</strong>, sur ordinateur. Firefox et Safari n'ont ni le port série, ni l'USB, ni le Bluetooth pour les pages web.</li>
+        <li><strong>Firmware du RT-950 et du RD-55</strong> : le câble de programmation du poste (port série USB).</li>
+        <li><strong>Firmware du RM-08</strong> : son câble USB (le poste se présente comme un périphérique USB).</li>
+        <li><strong>Canaux, photo, satellites, patch SSB</strong> : le Bluetooth de l'ordinateur ; le poste doit tourner avec notre firmware, Bluetooth en service (Service → BT). Sur téléphone Android, Chrome suffit pour cette partie.</li>
+      </ul>
+      <h2>Sous Linux</h2>
+      <ul>
+        <li>Port série : votre compte doit être dans le groupe <code>dialout</code> (<code>sudo usermod -aG dialout $USER</code>, puis se reconnecter).</li>
+        <li>RM-08 : une règle udev donne l'accès au périphérique USB :<br><code>SUBSYSTEM=="hidraw", ATTRS{idVendor}=="2e3c", ATTRS{idProduct}=="5745", MODE="0660", TAG+="uaccess"</code><br>dans <code>/etc/udev/rules.d/70-rm08.rules</code>, puis <code>sudo udevadm control --reload</code> et rebrancher.</li>
+        <li>Bluetooth : si le bouton de connexion ne propose rien, activer <code>chrome://flags/#enable-experimental-web-platform-features</code>.</li>
+      </ul>
+    </div>
+    <div class="card prose">
+      <h2>Si quelque chose se passe mal</h2>
+      <ul>
+        <li><strong>Le chargeur d'usine du poste n'est jamais réécrit</strong> : un flash interrompu se reprend toujours en remettant le poste en mode mise à jour et en recommençant.</li>
+        <li><strong>Après chaque flash</strong>, vérifier l'heure de compilation dans « À propos » : le chargeur du RD-55 et celui du RM-08 acquittent parfois sans écrire. Si l'heure n'a pas changé, recommencer.</li>
+        <li><strong>RD-55</strong> : batterie en place pendant le flash (sans elle, l'écriture décroche).</li>
+        <li><strong>RM-08, retour au firmware Radtel</strong> : envoyer d'abord l'« image de retour usine » (elle remet la mémoire du processeur comme à la sortie d'usine), attendre la LED verte fixe, puis seulement le fichier Radtel avec l'outil du constructeur. Envoyé directement, le firmware Radtel laisse l'écran noir.</li>
+        <li><strong>Bluetooth</strong> : une seule application à la fois peut être reliée au poste. Fermer l'appli du téléphone avant de connecter cette page.</li>
+      </ul>
+      <h2>D'où viennent les fichiers</h2>
+      <p>Les firmwares proposés sont les fichiers des dernières publications de chaque dépôt, recopiés tels quels à côté de cette page (un navigateur ne peut pas les télécharger directement depuis GitHub) ; leur empreinte SHA-256 est affichée. Le catalogue des satellites réunit CelesTrak, l'AMSAT et la base SatNOGS.</p>
+      <p id="help-built" class="hint"></p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- bandeau de liaison -->
+<footer class="link" id="linkbar">
+  <div class="row">
+    <span class="dot" id="link-dot"></span>
+    <span id="link-text">Bluetooth : poste non connecté</span>
+    <span class="grow"></span>
+    <label class="any" title="À cocher si le poste n'apparaît pas dans la liste"><input type="checkbox" id="link-any"> tous les appareils</label>
+    <button id="link-btn">Connecter le poste</button>
+    <button id="log-btn" aria-expanded="false" aria-controls="log">Journal</button>
+  </div>
+  <pre id="log" hidden></pre>
+</footer>
+
+<dialog id="ask">
+  <form method="dialog">
+    <h3 id="ask-title"></h3>
+    <div id="ask-body"></div>
+    <menu>
+      <button value="no">Annuler</button>
+      <button value="yes" class="primary" id="ask-yes">Continuer</button>
+    </menu>
+  </form>
+</dialog>
+
+<dialog id="ch-edit">
+  <form method="dialog" id="ch-form">
+    <h3 id="ch-edit-title">Canal</h3>
+    <div class="grid2">
+      <label>Nom <input name="name" maxlength="16" autocomplete="off"></label>
+      <label>Locator <input name="loc" maxlength="6" placeholder="JN18EU" autocomplete="off"></label>
+      <label>Réception (MHz) <input name="rx" inputmode="decimal" required autocomplete="off"></label>
+      <label>Émission (MHz) <input name="tx" inputmode="decimal" autocomplete="off" placeholder="comme la réception"></label>
+      <label>Puissance <select name="pwr"><option value="0">Basse</option><option value="1">Moyenne</option><option value="2">Haute</option></select></label>
+      <label>Largeur <select name="wide"><option value="1">25 kHz</option><option value="0">12,5 kHz</option></select></label>
+      <label>Modulation <select name="mod"><option value="fm">FM</option><option value="am">AM</option><option value="disc">Discriminateur</option></select></label>
+      <label class="check"><input type="checkbox" name="rxonly"> Écoute seule</label>
+      <label>CTCSS réception <select name="rxtone"></select></label>
+      <label>CTCSS émission <select name="txtone"></select></label>
+    </div>
+    <p class="hint" id="ch-edit-note"></p>
+    <menu>
+      <button value="no" formnovalidate>Annuler</button>
+      <button value="yes" class="primary">Enregistrer dans le poste</button>
+    </menu>
+  </form>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
