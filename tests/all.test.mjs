@@ -221,6 +221,7 @@ function fakeRadio({ loss = 0, room = 200000 } = {}) {
         if (off === st.next) { st.data.set(p.subarray(4), off); st.next += p.length - 4; reply(concat(Uint8Array.of(ST.OK), le32(st.next))); }
         else reply(concat(Uint8Array.of(ST.BADREQ), le32(st.next)));
       } else if (r.type === T.END) { st.done = st.next === st.len && pictureCrc(st.data) === st.crc; reply(Uint8Array.of(st.done ? ST.OK : ST.CHECKSUM)); }
+      else if (r.type === T.POLL && st.queued-- > 0) setTimeout(() => link.onData(frame(0x95, r.seq, new Uint8Array(35))), 0);   // une station en attente
       else if (r.type === T.POLL) { const s = new Uint8Array(19); s.set(le32(145500000)); s[11] = 4; s[12] = 1; s[13] = 7; reply(s); }
       else if (r.type === T.CHLIST) reply(Uint8Array.of(st.chans.length, 0, 200, 0, 0, st.serial));
       else if (r.type === T.CHREAD) {
@@ -259,9 +260,13 @@ test('transfert : trop grand pour le poste', async () => {
 });
 
 test('état du poste', async () => {
-  const s = new Session(fakeRadio().link);
+  const radio = fakeRadio();
+  radio.st.queued = 3;          // le poste vide d'abord sa file : trois réponses d'un autre type
+  const s = new Session(radio.link);
+  const t0 = Date.now();
   const st = await s.status();
   assert.deepEqual([st.freqHz, st.model, st.ssb, st.sats], [145500000, 4, 1, 7]);
+  assert.ok(Date.now() - t0 < 500, 'une réponse d\'un autre type ne doit pas coûter un délai');
 });
 
 test('canaux : aller-retour, écriture, suppression', async () => {

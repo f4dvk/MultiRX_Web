@@ -170,7 +170,7 @@ export class Session {
   }
 
   /** Envoie une trame jusqu'à recevoir sa réponse ; rend ses données. */
-  async ask(type, payload = new Uint8Array(0), { timeout = 1500, tries = 6 } = {}) {
+  async ask(type, payload = new Uint8Array(0), { timeout = 1500, tries = 6, anyType = false } = {}) {
     this.seq = (this.seq + 1) & 0xff;
     const f = frame(type, this.seq, payload);
     for (let k = 0; k < tries; k++) {
@@ -182,6 +182,9 @@ export class Session {
         const r = await this.nextReply(left);
         if (!r) break;
         if (r.type === (type | 0x80) && r.seq === this.seq) return r.payload;
+        // à une interrogation, le poste répond aussi par ce qu'il avait en attente
+        // (station, message, décodage) : même numéro, autre type
+        if (anyType && r.seq === this.seq) return null;
       }
     }
     throw new LinkError('Le poste ne répond pas. Vérifiez que son Bluetooth est en service.');
@@ -199,8 +202,8 @@ export class Session {
 
   /** L'état du poste (réponse à une interrogation vide), ou null s'il avait autre chose à dire. */
   async poll() {
-    const p = await this.ask(T.POLL, new Uint8Array(0), { timeout: 1200, tries: 2 });
-    if (p.length < 10) return null;
+    const p = await this.ask(T.POLL, new Uint8Array(0), { timeout: 1200, tries: 2, anyType: true });
+    if (!p || p.length < 10) return null;
     const i16 = (a) => ((p[a] | (p[a + 1] << 8)) << 16) >> 16;
     return {
       freqHz: readLe32(p, 0),
