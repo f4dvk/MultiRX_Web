@@ -175,6 +175,7 @@ export class HidIO {
 // ---- Bluetooth -----------------------------------------------------------------------
 
 const SERVICE = 0xffe0;
+const ADVERT_RD55 = 0xfff0;
 const DATA = 0xffe1;
 const CONTROL = '0000ff31-0000-1000-8000-00805f9b34fb';
 
@@ -183,7 +184,10 @@ export class BleLink {
   static async open({ any = false, onClose = () => {}, log = () => {} } = {}) {
     const opts = any
       ? { acceptAllDevices: true, optionalServices: [SERVICE] }
-      : { filters: [{ services: [SERVICE] }, { name: 'walkie-talkie' }, { name: 'WX_UART2BLE' }], optionalServices: [SERVICE] };
+      // le module du RD-55 annonce FFF0 (ses données sont pourtant sur FFE0) :
+      // sous Linux, Chrome ne balaie que les services nommés ici et le filtre
+      // par nom ne le rattrapait pas — le poste n'était pas proposé (2026-12-20)
+      : { filters: [{ services: [SERVICE] }, { services: [ADVERT_RD55] }, { name: 'walkie-talkie' }, { name: 'WX_UART2BLE' }], optionalServices: [SERVICE] };
     const device = await navigator.bluetooth.requestDevice(opts);
     const link = new BleLink(device, onClose);
     let err;
