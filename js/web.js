@@ -148,13 +148,48 @@ export class HidIO {
     this.queue = [];
     this.wake = null;
     this.onReport = (e) => {
-      this.queue.push(new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength));
+      const d = new Uint8Array(e.data.buffer, e.data.byteOffset, e.data.byteLength);
+      // rapports numérotés : le navigateur retire le numéro (0xF0, le premier
+      // octet de la trame), il est remis en tête
+      if (e.reportId) {
+        const f = new Uint8Array(d.length + 1);
+        f[0] = e.reportId;
+        f.set(d, 1);
+        this.queue.push(f);
+      } else this.queue.push(d);
       if (this.wake) { const w = this.wake; this.wake = null; w(); }
     };
     dev.addEventListener('inputreport', this.onReport);
   }
 
-  async send(f) { await this.dev.sendReport(0, f); }
+  // Le chargeur du RM-08 utilise des rapports HID numérotés : le premier octet
+  // de la trame (0xF0) EST le numéro du rapport, les 63 suivants ses données.
+  // L'envoyer en rapport 0 avec les 64 octets échouait (« Failed to write the
+  // report », 20/12/2026) ; sous Linux, hidraw fait cette lecture tout seul.
+  // Le descripteur du périphérique dit lequel des deux cas s'applique.
+  numbered(id) {
+    if (this._ids === undefined) {
+      this._ids = new Set();
+      const walk = (c) => {
+        for (const r of c.outputReports || []) this._ids.add(r.reportId);
+        for (const k of c.children || []) walk(k);
+      };
+      for (const c of this.dev.collections || []) walk(c);
+    }
+    // descripteur illisible : la trame commence par 0xF0, le numéro attendu
+    if (this._ids.size === 0) return true;
+    return this._ids.has(id);
+  }
+
+  async send(f) {
+    if (f[0] !== 0 && this.numbered(f[0])) {
+      try { await this.dev.sendReport(f[0], f.subarray(1)); return; } catch (e) {
+        if (this._ids.size !== 0) throw e;      // le descripteur l'annonçait : vraie erreur
+        this._ids.add(0);                       // sinon l'autre forme, une fois pour toutes
+      }
+    }
+    await this.dev.sendReport(0, f);
+  }
 
   async recv(timeoutMs) {
     if (!this.queue.length) {
