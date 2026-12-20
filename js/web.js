@@ -260,12 +260,16 @@ export class BleLink {
     const prev = this.onData;
     let done;
     const end = new Promise((r) => { done = r; });
-    this.onData = (c) => {
+    const mine = (c) => {
       for (const r of parser.feed(c)) if (r.type === (type | 0x80)) got.push(r);
       if (got.length >= stopAt) done();
     };
+    this.onData = mine;
     await Promise.race([end, sleep(ms)]);
-    this.onData = prev;
+    // on ne rend la main que si personne ne l'a prise entre-temps : une écoute
+    // qui finissait après l'ouverture de la session lui retirait les réponses
+    // (le poste répondait, la page ne l'entendait plus, 2026-12-20)
+    if (this.onData === mine) this.onData = prev;
     return got;
   }
 
@@ -330,7 +334,10 @@ export class BleLink {
       const wait = this.collect(T.HELLO, 900, 1);
       let sent = true;
       try { await this.char.writeValueWithoutResponse(frame(T.HELLO, this.probeSeq, new Uint8Array(size - 6))); } catch { sent = false; }
-      const ok = sent && (await wait).length > 0;
+      // l'écoute est attendue même si l'écriture est refusée : elle ne doit pas
+      // courir encore quand la suite commence
+      const heard = (await wait).length > 0;
+      const ok = sent && heard;
       log(`Écriture de ${size} octets : ${ok ? 'passe' : sent ? 'sans réponse' : 'refusée par le navigateur'}`);
       if (ok) { this.chunk = size; return; }
       await sleep(700);       // le poste oublie une trame restée incomplète
