@@ -270,7 +270,7 @@ test('état du poste', async () => {
 });
 
 test('canaux : aller-retour, écriture, suppression', async () => {
-  const c = { ...ch.blank(), name: 'F1ZRE Laon', rxHz: 430325000, txHz: 439725000, powerMw: 5000, wide: false,
+  const c = { ...ch.blank(), name: 'F1ZRE Laon', rxHz: 430325000, txHz: 439725000, powerMw: 5000, wide: false, scan: true,
     txTone: ch.toneIndex('71,9'), txDcs: 0, lat: 49.5641, lon: 3.6199 };
   const back = ch.parse(3, ch.wire(c));
   assert.deepEqual({ ...back, pos: ch.NEW }, { ...c, lat: 49.5641, lon: 3.6199 });
@@ -292,7 +292,7 @@ test('canaux : aller-retour, écriture, suppression', async () => {
 
 test('canaux : CSV et locator', () => {
   const a = { ...ch.blank(), name: 'R;1 "test"', rxHz: 145612500, txHz: 145012500, rxTone: 12, txTone: 12, am: false, lat: 48.8566, lon: 2.3522 };
-  const b = { ...ch.blank(), name: 'LFPG TWR', rxHz: 118650000, txHz: 118650000, am: true, rxOnly: true };
+  const b = { ...ch.blank(), name: 'LFPG TWR', rxHz: 118650000, txHz: 118650000, am: true, rxOnly: true, scan: true };
   const [x, y] = ch.fromCsv(ch.toCsv([a, b]));
   assert.deepEqual(x, a);
   assert.deepEqual(y, b);

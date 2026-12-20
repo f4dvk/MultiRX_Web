@@ -20,7 +20,7 @@ export const POWERS = [1000, 2500, 5000];
 export const powerIndex = (mw) => (mw >= 4000 ? 2 : mw >= 2000 ? 1 : 0);
 
 export function blank() {
-  return { pos: NEW, rxHz: 145500000, txHz: 145500000, powerMw: 1000, wide: true, rxOnly: false,
+  return { pos: NEW, rxHz: 145500000, txHz: 145500000, powerMw: 1000, wide: true, rxOnly: false, scan: false,
     discri: false, am: false, mode: 1, rxTone: -1, txTone: -1, rxDcs: 0, txDcs: 0, name: '', lat: null, lon: null };
 }
 
@@ -36,7 +36,7 @@ export function wire(c) {
   v.setUint32(0, c.rxHz, true);
   v.setUint32(4, c.txHz, true);
   v.setUint32(8, c.powerMw, true);
-  b[12] = (c.wide ? 1 : 0) | (c.rxOnly ? 4 : 0) | (c.discri ? 8 : 0) | (c.am ? 16 : 0);
+  b[12] = (c.wide ? 1 : 0) | (c.rxOnly ? 4 : 0) | (c.discri ? 8 : 0) | (c.am ? 16 : 0) | (c.scan ? 32 : 0);
   b[13] = c.mode;
   b[14] = c.rxTone >= 0 ? 0x80 | c.rxTone : 0;
   b[15] = c.txTone >= 0 ? 0x80 | c.txTone : 0;
@@ -61,7 +61,7 @@ export function parse(pos, p, at = 0) {
   for (let i = 0; i < 16; i++) { const ch = p[at + 18 + i]; if (!ch) break; name += String.fromCharCode(ch); }
   return {
     pos, rxHz: v.getUint32(0, true), txHz: v.getUint32(4, true), powerMw: v.getUint32(8, true),
-    wide: !!(fl & 1), rxOnly: !!(fl & 4), discri: !!(fl & 8), am: !!(fl & 16), mode: p[at + 13],
+    wide: !!(fl & 1), rxOnly: !!(fl & 4), discri: !!(fl & 8), am: !!(fl & 16), scan: !!(fl & 32), mode: p[at + 13],
     rxTone: tone(p[at + 14]), txTone: tone(p[at + 15]), rxDcs: p[at + 16], txDcs: p[at + 17],
     name: name.trim(), lat: place ? la / 1e6 : null, lon: place ? lo / 1e6 : null,
   };
@@ -149,7 +149,7 @@ export function locatorParse(text) {
 // ---- fichier CSV -----------------------------------------------------------
 
 const HEAD = ['nom', 'rx_mhz', 'tx_mhz', 'puissance', 'largeur', 'modulation', 'ecoute_seule',
-  'ctcss_rx', 'ctcss_tx', 'dcs_rx', 'dcs_tx', 'locator', 'lat', 'lon'];
+  'ctcss_rx', 'ctcss_tx', 'dcs_rx', 'dcs_tx', 'locator', 'lat', 'lon', 'scan'];
 
 const mhz = (hz) => (hz / 1e6).toFixed(5);
 const toneTxt = (i) => (i >= 0 ? (CTCSS[i] / 10).toFixed(1) : '');
@@ -161,7 +161,7 @@ export function toCsv(items) {
     rows.push([c.name, mhz(c.rxHz), mhz(c.txHz), 'LMH'[powerIndex(c.powerMw)], c.wide ? '25' : '12.5',
       c.am ? 'AM' : c.discri ? 'DISC' : 'FM', c.rxOnly ? '1' : '0', toneTxt(c.rxTone), toneTxt(c.txTone),
       String(c.rxDcs), String(c.txDcs), locatorOf(c.lat, c.lon),
-      c.lat != null ? c.lat.toFixed(6) : '', c.lon != null ? c.lon.toFixed(6) : ''].map(cell).join(';'));
+      c.lat != null ? c.lat.toFixed(6) : '', c.lon != null ? c.lon.toFixed(6) : '', c.scan ? '1' : '0'].map(cell).join(';'));
   }
   return rows.join('\r\n') + '\r\n';
 }
@@ -222,6 +222,7 @@ export function fromCsv(text) {
     c.am = m === 'AM';
     c.discri = m === 'DISC';
     c.rxOnly = ['1', 'oui', 'true', 'x'].includes(g('ecoute_seule').toLowerCase());
+    c.scan = ['1', 'oui', 'true', 'x'].includes(g('scan').toLowerCase());
     c.rxTone = toneIndex(g('ctcss_rx'));
     c.txTone = toneIndex(g('ctcss_tx'));
     c.rxDcs = (parseInt(g('dcs_rx'), 10) || 0) & 0xff;

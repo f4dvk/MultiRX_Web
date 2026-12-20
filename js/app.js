@@ -470,7 +470,7 @@ function chRow(c) {
     el('td', { className: 'num' }, c.pos === ch.APRS ? 'APRS' : String(c.pos + 1)),
     el('td', {}, c.name), el('td', { className: 'num' }, mhz(c.rxHz)), el('td', { className: 'num' }, tx),
     el('td', {}, 'LMH'[ch.powerIndex(c.powerMw)]), el('td', {}, c.wide ? '25 kHz' : '12,5 kHz'),
-    el('td', {}, (c.am ? 'AM' : c.discri ? 'DISC' : 'FM') + (c.rxDcs || c.txDcs ? ' · DCS' : '')),
+    el('td', {}, (c.am ? 'AM' : c.discri ? 'DISC' : 'FM') + (c.rxDcs || c.txDcs ? ' · DCS' : '') + (c.scan ? ' · scan' : '')),
     el('td', { className: 'num' }, tone(c.rxTone)), el('td', { className: 'num' }, tone(c.txTone)),
     el('td', {}, ch.locatorOf(c.lat, c.lon)), acts);
   return tr;
@@ -511,6 +511,10 @@ function editChannel(c0) {
   f.wide.value = c0.wide ? '1' : '0';
   f.mod.value = c0.am ? 'am' : c0.discri ? 'disc' : 'fm';
   f.rxonly.checked = c0.rxOnly;
+  // la liste de scan : seulement sur le poste qui balaie ; ailleurs le drapeau est gardé tel quel
+  const canScan = linkedRadio() === 'rt950' && c0.pos !== ch.APRS;
+  f.scan.checked = !!c0.scan;
+  f.scan.closest('label').hidden = !canScan;
   fillTones(f.rxtone, c0.rxTone);
   fillTones(f.txtone, c0.txTone);
   $('ch-edit-note').textContent = c0.rxDcs || c0.txDcs ? 'Ce canal a un code DCS : il est conservé tel quel.' : '';
@@ -521,6 +525,7 @@ function editChannel(c0) {
     if (!(rx > 1e6 && rx < 4e9) || !(tx > 1e6 && tx < 4e9)) { result('ch-result', 'Fréquence illisible : canal non enregistré.', 'bad'); return; }
     const c = { ...c0, name: f.name.value.trim().slice(0, 16), rxHz: rx, txHz: tx, powerMw: ch.POWERS[+f.pwr.value],
       wide: f.wide.value === '1', am: f.mod.value === 'am', discri: f.mod.value === 'disc', rxOnly: f.rxonly.checked,
+      scan: canScan ? f.scan.checked : !!c0.scan,
       rxTone: +f.rxtone.value, txTone: +f.txtone.value };
     const loc = f.loc.value.trim();
     if (!loc) { c.lat = c.lon = null; }
