@@ -6,6 +6,7 @@
 //           le délai tombe), flush() vide ce qui traînait ;
 //   HID   : send(trame de 64 octets), recv(délaiMs) -> rapport reçu ou null.
 
+import { L } from './i18n.js';
 export class FlashError extends Error {}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -59,15 +60,15 @@ const RD55_FPROG = cat(ascii('F-PROG'), Uint8Array.of(0xff, 0xff, 0x28, 0x06, 0x
 
 export function rd55Check(data) {
   if (data.length < RD55_HEADER + 0x1000 || text(data.subarray(0, 7)) !== 'BaoFeng')
-    throw new FlashError("Ce fichier n'est pas un paquet .dat pour le RD-55.");
+    throw new FlashError(L("Ce fichier n'est pas un paquet .dat pour le RD-55."));
   const size = ((data[0x40] << 24) | (data[0x41] << 16) | (data[0x42] << 8) | data[0x43]) >>> 0;
   if (size !== data.length - RD55_HEADER)
-    throw new FlashError(`Paquet abîmé : ${size} octets annoncés, ${data.length - RD55_HEADER} présents.`);
+    throw new FlashError(L`Paquet abîmé : ${size} octets annoncés, ${data.length - RD55_HEADER} présents.`);
   const field = (o) => text(data.subarray(o, o + 16)).replace(/\.+$/, '');
   const sp = u32le(Uint8Array.from(data.subarray(RD55_HEADER, RD55_HEADER + 4), (b) => b ^ 0xc8), 0);
-  if ((sp & 0xfff00000) !== 0x20000000) throw new FlashError("Paquet sans image valide (pile de départ hors mémoire).");
-  return { model: field(0x10), hardware: field(0x30) || 'ancien', size, blocks: Math.ceil(size / 1024),
-    text: `modèle ${field(0x10)}, matériel ${field(0x30) || 'ancien'}, ${size} octets` };
+  if ((sp & 0xfff00000) !== 0x20000000) throw new FlashError(L("Paquet sans image valide (pile de départ hors mémoire)."));
+  return { model: field(0x10), hardware: field(0x30) || L('ancien'), size, blocks: Math.ceil(size / 1024),
+    text: L`modèle ${field(0x10)}, matériel ${field(0x30) || L('ancien')}, ${size} octets` };
 }
 
 export async function rd55Flash(io, data, { onProgress = () => {}, log = () => {} } = {}) {
@@ -77,7 +78,7 @@ export async function rd55Flash(io, data, { onProgress = () => {}, log = () => {
   const ack = async (what) => {
     const r = await io.read(1, 5000);
     if (r.length !== 1 || r[0] !== 0x41)
-      throw new FlashError(`${what} : réponse « ${text(r) || 'aucune'} » au lieu de « A ».`);
+      throw new FlashError(L`${what} : réponse « ${text(r) || L('aucune')} » au lieu de « A ».`);
   };
 
   // le chargeur répond parfois « N » ou reste désynchronisé : on vide le
@@ -93,11 +94,11 @@ export async function rd55Flash(io, data, { onProgress = () => {}, log = () => {
   }
   if (!has(got, want))
     throw new FlashError(got.length
-      ? `Le poste répond « ${text(got)} » : il n'est pas en mode flash (écran noir), ou ce paquet n'est pas pour ce matériel.`
-      : "Le poste ne répond pas : mode flash (écran noir), câble, batterie en place ?");
-  log('Chargeur trouvé : ' + text(want));
+      ? L`Le poste répond « ${text(got)} » : il n'est pas en mode flash (écran noir), ou ce paquet n'est pas pour ce matériel.`
+      : L("Le poste ne répond pas : mode flash (écran noir), câble, batterie en place ?"));
+  log(L('Chargeur trouvé : ') + text(want));
   await io.write(ascii('A'));
-  await ack('Acquittement');
+  await ack(L('Acquittement'));
   await io.write(RD55_FPROG);
   await ack('F-PROG');
   await io.write(ascii('PROGRAM1'));
@@ -113,7 +114,7 @@ export async function rd55Flash(io, data, { onProgress = () => {}, log = () => {
       const r = await io.read(1, 5000);
       if (r.length === 1 && r[0] === 0x41) break;
       if (!(r.length === 1 && r[0] === 0x4e) || attempt === 2)
-        throw new FlashError(`Bloc ${off >> 10} : réponse « ${text(r) || 'aucune'} ». Éteindre le poste, revenir en mode flash et recommencer.`);
+        throw new FlashError(L`Bloc ${off >> 10} : réponse « ${text(r) || L('aucune')} ». Éteindre le poste, revenir en mode flash et recommencer.`);
       await sleep(200);
       await io.flush();
     }
@@ -122,8 +123,8 @@ export async function rd55Flash(io, data, { onProgress = () => {}, log = () => {
     onProgress(off, body.length);
   }
   await io.write(cat(ascii('END'), Uint8Array.of(0xff, 0xff), be32(total)));
-  await ack('Fin');
-  log('Somme envoyée : 0x' + total.toString(16).padStart(8, '0'));
+  await ack(L('Fin'));
+  log(L('Somme envoyée : 0x') + total.toString(16).padStart(8, '0'));
   return total;
 }
 
@@ -137,8 +138,8 @@ export async function rd55Flash(io, data, { onProgress = () => {}, log = () => {
 //     octets, 0x45 fin. Réponse : AA cmd 00 résultat 00 00 crc 55.
 // ===========================================================================
 
-const RT950_RESULT = { 0xe1: 'longueur fausse', 0xe2: 'données non vérifiées', 0xe3: "erreur d'écriture en flash",
-  0xe5: 'commande hors de propos', 0xe6: 'modèle différent' };
+const RT950_RESULT = { 0xe1: L('longueur fausse'), 0xe2: L('données non vérifiées'), 0xe3: L("erreur d'écriture en flash"),
+  0xe5: L('commande hors de propos'), 0xe6: L('modèle différent') };
 
 export function rt950Packet(cmd, arg = 0, data = new Uint8Array(0)) {
   const body = cat(Uint8Array.of(cmd), be16(arg), be16(data.length), data);
@@ -146,14 +147,14 @@ export function rt950Packet(cmd, arg = 0, data = new Uint8Array(0)) {
 }
 
 export function rt950Check(data) {
-  if (data.length < 0x10000 || data.length > 0xfd000) throw new FlashError("Ce fichier n'est pas une mise à jour .BTF du RT-950.");
+  if (data.length < 0x10000 || data.length > 0xfd000) throw new FlashError(L("Ce fichier n'est pas une mise à jour .BTF du RT-950."));
   const sig = text(data.subarray(0x3e0, 0x3ec));
-  if (!sig.startsWith('RT-950')) throw new FlashError('Signature « RT-950 » absente du fichier : ce .BTF est pour un autre poste.');
+  if (!sig.startsWith('RT-950')) throw new FlashError(L('Signature « RT-950 » absente du fichier : ce .BTF est pour un autre poste.'));
   const sp = u32le(data, 0), reset = u32le(data, 4);
   if (sp < 0x20000000 || sp > 0x2ffdffff || reset < 0x08003000 || reset > 0x080fffff)
-    throw new FlashError('Fichier .BTF sans image valide (vecteurs de départ).');
+    throw new FlashError(L('Fichier .BTF sans image valide (vecteurs de départ).'));
   return { model: sig.trim(), size: data.length, blocks: Math.ceil(data.length / 1024),
-    text: `modèle ${sig.trim()}, ${data.length} octets, ${Math.ceil(data.length / 1024)} blocs` };
+    text: L`modèle ${sig.trim()}, ${data.length} octets, ${Math.ceil(data.length / 1024)} blocs` };
 }
 
 async function rt950Reply(io, timeout) {
@@ -172,9 +173,9 @@ async function rt950Reply(io, timeout) {
 async function rt950Cmd(io, what, cmd, arg, data, timeout = 5000) {
   await io.write(rt950Packet(cmd, arg, data));
   const r = await rt950Reply(io, timeout);
-  if (!r) throw new FlashError(`${what} : le chargeur ne répond plus.`);
+  if (!r) throw new FlashError(L`${what} : le chargeur ne répond plus.`);
   if (r.result !== 0x06)
-    throw new FlashError(`${what} : refusé (${RT950_RESULT[r.result] || '0x' + r.result.toString(16)}).`);
+    throw new FlashError(L`${what} : refusé (${RT950_RESULT[r.result] || '0x' + r.result.toString(16)}).`);
 }
 
 /**
@@ -193,10 +194,10 @@ export async function rt950Flash(io, data, { direct = false, onProgress = () => 
     if (r.length && r[0] === 0x06) {
       await io.write(ascii('UPDATE'));
       r = await io.read(1, 3000);
-      if (!(r.length && r[0] === 0x06)) throw new FlashError('Le poste a pris la demande mais pas « UPDATE ». Éteindre, rallumer, recommencer.');
-      log('Le poste redémarre dans son chargeur');
+      if (!(r.length && r[0] === 0x06)) throw new FlashError(L('Le poste a pris la demande mais pas « UPDATE ». Éteindre, rallumer, recommencer.'));
+      log(L('Le poste redémarre dans son chargeur'));
       entered = true;
-    } else log('Pas de réponse du firmware : essai du chargeur directement');
+    } else log(L('Pas de réponse du firmware : essai du chargeur directement'));
   }
 
   // Après le redémarrage, le chargeur n'écoute le câble qu'un court instant :
@@ -213,27 +214,27 @@ export async function rt950Flash(io, data, { direct = false, onProgress = () => 
   }
   if (!found)
     throw new FlashError(entered
-      ? "Le chargeur n'a pas répondu après le redémarrage. Passer par le mode de secours (deux touches latérales du bas)."
-      : "Le poste ne répond pas. Allumé et relié par le câble de programmation ? Sinon : mode de secours (deux touches latérales du bas).");
+      ? L("Le chargeur n'a pas répondu après le redémarrage. Passer par le mode de secours (deux touches latérales du bas).")
+      : L("Le poste ne répond pas. Allumé et relié par le câble de programmation ? Sinon : mode de secours (deux touches latérales du bas)."));
   // le chargeur efface, puis passe en réception ; on jette les réponses aux sondes en trop
   await sleep(200);
   while ((await io.read(64, 500)).length) { /* vide */ }
   await io.flush();
-  log('Chargeur trouvé');
+  log(L('Chargeur trouvé'));
 
-  await rt950Cmd(io, 'Version du chargeur', 0x0a, 0, ascii('BOOTLOADER_V3'));
-  await rt950Cmd(io, 'Vérification du modèle', 0x02, 0, data.subarray(0x3e0, 0x400));
-  await rt950Cmd(io, 'Nombre de blocs', 0x04, 0, be16(info.blocks - 1));
+  await rt950Cmd(io, L('Version du chargeur'), 0x0a, 0, ascii('BOOTLOADER_V3'));
+  await rt950Cmd(io, L('Vérification du modèle'), 0x02, 0, data.subarray(0x3e0, 0x400));
+  await rt950Cmd(io, L('Nombre de blocs'), 0x04, 0, be16(info.blocks - 1));
   for (let seq = 0; seq < info.blocks; seq++) {
     const block = new Uint8Array(1024);
     block.set(data.subarray(seq * 1024, seq * 1024 + 1024));
-    await rt950Cmd(io, `Bloc ${seq}`, 0x03, seq, block, 10000);
+    await rt950Cmd(io, L`Bloc ${seq}`, 0x03, seq, block, 10000);
     onProgress(Math.min(data.length, (seq + 1) * 1024), data.length);
   }
   await io.write(rt950Packet(0x45));
   const r = await rt950Reply(io, 10000);
-  if (!r) throw new FlashError('Tous les blocs sont passés, mais le chargeur n\'a pas confirmé la fin.');
-  if (r.result !== 0x06) log('Réponse de fin : 0x' + r.result.toString(16));
+  if (!r) throw new FlashError(L('Tous les blocs sont passés, mais le chargeur n\'a pas confirmé la fin.'));
+  if (r.result !== 0x06) log(L('Réponse de fin : 0x') + r.result.toString(16));
 }
 
 // ===========================================================================
@@ -292,22 +293,22 @@ function rm08Decrypt(d) {
 }
 
 export function rm08Check(data) {
-  if (data.length < 0x10000 || data.length > 0xfc000) throw new FlashError("Ce fichier n'est pas une mise à jour .binX du RM-08.");
+  if (data.length < 0x10000 || data.length > 0xfc000) throw new FlashError(L("Ce fichier n'est pas une mise à jour .binX du RM-08."));
   const sig = 'C8000       ';
   if (text(data.subarray(0x3e0, 0x3ec)) !== sig || text(data.subarray(0x7e0, 0x7ec)) !== sig)
-    throw new FlashError('Signature « C8000 » absente du fichier : ce .binX est pour un autre poste.');
+    throw new FlashError(L('Signature « C8000 » absente du fichier : ce .binX est pour un autre poste.'));
   const sp = u32le(data, 0), reset = u32le(data, 4);
   if ((sp & 0xfff00000) >>> 0 !== 0x20000000 || reset < 0x08004000 || reset >= 0x08100000 || !(reset & 1))
-    throw new FlashError('Fichier .binX sans image valide (vecteurs de départ).');
+    throw new FlashError(L('Fichier .binX sans image valide (vecteurs de départ).'));
   const raw = codeScore(data), dec = codeScore(rm08Decrypt(data));
   if (dec < 4 * raw)
-    throw new FlashError("Ce fichier ressemble à une image NON chiffrée (.bin) : le chargeur la brouillerait. Prendre le .binX.");
+    throw new FlashError(L("Ce fichier ressemble à une image NON chiffrée (.bin) : le chargeur la brouillerait. Prendre le .binX."));
   const packets = Math.ceil(data.length / RM08_PKT);
-  return { model: 'C8000', size: data.length, blocks: packets, text: `modèle C8000 (RM-08), ${data.length} octets, ${packets} paquets` };
+  return { model: 'C8000', size: data.length, blocks: packets, text: L`modèle C8000 (RM-08), ${data.length} octets, ${packets} paquets` };
 }
 
-async function rm08Request(io, cmd, arg, data, { timeout = 2000, tries = 3, what = 'Commande' } = {}) {
-  let last = 'pas de réponse';
+async function rm08Request(io, cmd, arg, data, { timeout = 2000, tries = 3, what = L('Commande') } = {}) {
+  let last = L('pas de réponse');
   for (let k = 0; k < tries; k++) {
     await io.send(rm08Frame(cmd, arg, data));
     const end = Date.now() + timeout;
@@ -316,30 +317,30 @@ async function rm08Request(io, cmd, arg, data, { timeout = 2000, tries = 3, what
       if (!r) break;
       if (r.length < 7 || r[0] !== 0xf0) continue;
       const n = r[1];
-      if (n < 5 || n + 2 > r.length || crcCcitt(r.subarray(2, n)) !== ((r[n] << 8) | r[n + 1])) { last = 'réponse abîmée'; continue; }
-      if (r[2] !== cmd) { last = 'réponse à une autre commande'; continue; }
+      if (n < 5 || n + 2 > r.length || crcCcitt(r.subarray(2, n)) !== ((r[n] << 8) | r[n + 1])) { last = L('réponse abîmée'); continue; }
+      if (r[2] !== cmd) { last = L('réponse à une autre commande'); continue; }
       const st = (r[3] << 8) | r[4];
       if (st === 0x06) return;
-      throw new FlashError(`${what} : le poste répond l'erreur 0x${st.toString(16)}.`);
+      throw new FlashError(L`${what} : le poste répond l'erreur 0x${st.toString(16)}.`);
     }
   }
-  throw new FlashError(`${what} : ${last} après ${tries} essai(s).`);
+  throw new FlashError(L`${what} : ${last} après ${tries} essai(s).`);
 }
 
 export async function rm08Flash(io, data, { onProgress = () => {}, log = () => {} } = {}) {
   const info = rm08Check(data);
   const total = info.blocks;
-  await rm08Request(io, 0x01, 0, ascii('BOOTLOADER'), { what: 'Poignée de main' });
-  log('Chargeur trouvé');
-  await rm08Request(io, 0x04, 0, be16(total), { timeout: 15000, tries: 1, what: 'Nombre de paquets' });
-  log('Mémoire effacée, envoi');
+  await rm08Request(io, 0x01, 0, ascii('BOOTLOADER'), { what: L('Poignée de main') });
+  log(L('Chargeur trouvé'));
+  await rm08Request(io, 0x04, 0, be16(total), { timeout: 15000, tries: 1, what: L('Nombre de paquets') });
+  log(L('Mémoire effacée, envoi'));
   for (let i = 0; i < total; i++) {
     const p = new Uint8Array(RM08_PKT);
     p.set(data.subarray(i * RM08_PKT, (i + 1) * RM08_PKT));
-    await rm08Request(io, 0x03, i, p, { what: `Paquet ${i}` });
+    await rm08Request(io, 0x03, i, p, { what: L`Paquet ${i}` });
     if (i % 16 === 0 || i === total - 1) onProgress(Math.min(data.length, (i + 1) * RM08_PKT), data.length);
   }
-  await rm08Request(io, 0x45, 0, new Uint8Array(0), { timeout: 5000, tries: 1, what: 'Fin' });
+  await rm08Request(io, 0x45, 0, new Uint8Array(0), { timeout: 5000, tries: 1, what: L('Fin') });
 }
 
 export const _test = { cat, same, hex, rm08Decrypt, codeScore };

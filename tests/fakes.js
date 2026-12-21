@@ -93,8 +93,13 @@
         productName: 'KD32 Custm HID', opened: false,
         async open() { this.opened = true; }, async close() { this.opened = false; },
         addEventListener(t, f) { listeners.push(f); }, removeEventListener() {},
+        // rapports numérotés, comme le chargeur est supposé l'être (js/web.js, HidIO) : le numéro
+        // 0xF0 est le premier octet de la trame, et un autre numéro est refusé comme par Chrome
+        collections: [{ outputReports: [{ reportId: 0xf0 }], inputReports: [{ reportId: 0xf0 }], children: [] }],
         async sendReport(id, f) {
+          if (id !== 0xf0) throw new DOMException('Failed to write the report.', 'NotAllowedError');
           f = new Uint8Array(f.buffer ? f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) : f);
+          f = Uint8Array.from([id, ...f]);
           const n = f[1], cmd = f[2], arg = (f[3] << 8) | f[4], data = f.slice(5, n);
           const ok = f.length === 64 && crc(f.slice(2, n)) === ((f[n] << 8) | f[n + 1]);
           if (cmd === 0x04) F.rm08Packets = (data[0] << 8) | data[1];
@@ -104,7 +109,7 @@
           const c = crc(body);
           const r = new Uint8Array(64).fill(0xff);
           r.set([0xf0, 5, ...body, c >> 8, c & 0xff]);
-          setTimeout(() => listeners.forEach((l) => l({ data: new DataView(r.buffer) })), 0);
+          setTimeout(() => listeners.forEach((l) => l({ reportId: r[0], data: new DataView(r.buffer, 1) })), 0);
         },
       }];
     },

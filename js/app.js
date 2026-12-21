@@ -1,3 +1,4 @@
+import { L, LANG, LOCALE, dec, translatePage, setLang } from './i18n.js';
 import { Session, FORMAT, MODELS, LinkError } from './proto.js';
 import { rd55Check, rd55Flash, rt950Check, rt950Flash, rm08Check, rm08Flash } from './flash.js';
 import { SerialIO, HidIO, BleLink, SerialLink, support } from './web.js';
@@ -16,15 +17,25 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('mrx.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem('mrx.' + k, JSON.stringify(v)); } catch { /* stockage refusé */ } },
 };
-const kb = (n) => (n / 1024).toFixed(n < 10240 ? 1 : 0).replace('.', ',') + ' Ko';
-const mhz = (hz) => (hz / 1e6).toFixed(hz % 1000 ? 5 : 3).replace('.', ',');
-const day = (iso) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+const kb = (n) => dec((n / 1024).toFixed(n < 10240 ? 1 : 0)) + L(' Ko');
+const mhz = (hz) => dec((hz / 1e6).toFixed(hz % 1000 ? 5 : 3));
+const day = (iso) => new Date(iso).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' });
 const MODEL_OF = { rd55: 1, rt950: 2, rm08: 4 };
 const FLASH = {
   rd55: { check: rd55Check, run: rd55Flash, accept: '.dat' },
   rt950: { check: rt950Check, run: rt950Flash, accept: '.BTF,.btf' },
   rm08: { check: rm08Check, run: rm08Flash, accept: '.binX,.binx' },
 };
+
+translatePage();
+for (const b of $('lang').children) {
+  b.setAttribute('aria-pressed', String(b.dataset.lang === LANG));
+  b.onclick = async () => {
+    if (state.busy || b.dataset.lang === LANG) return;
+    if (state.session && !(await ask(L('Changer de langue ?'), [L('La page se recharge dans l\'autre langue : la liaison avec le poste sera fermée.')]))) return;
+    setLang(b.dataset.lang);
+  };
+}
 
 let counts = null;
 /** Le poste relié (celui qu'il annonce), sinon celui choisi dans la page. */
@@ -39,7 +50,7 @@ const state = {
 // ---- journal, états, fenêtres ---------------------------------------------------------
 
 function log(line) {
-  const t = new Date().toLocaleTimeString('fr-FR');
+  const t = new Date().toLocaleTimeString(LOCALE);
   $('log').textContent += `${t}  ${line}\n`;
   $('log').scrollTop = $('log').scrollHeight;
 }
@@ -60,9 +71,9 @@ function meter(id, done, total, note = '') {
   if (done == null) return;
   const pct = total ? Math.floor((100 * done) / total) : 0;
   m.querySelector('i').style.width = pct + '%';
-  m.querySelector('.pct').textContent = `${pct} %${note ? ' · ' + note : ''}`;
+  m.querySelector('.pct').textContent = L`${pct} %${note ? ' · ' + note : ''}`;
 }
-function ask(title, lines, yes = 'Continuer') {
+function ask(title, lines, yes = L('Continuer')) {
   $('ask-title').textContent = title;
   $('ask-body').replaceChildren(...lines.map((l) => el('p', {}, l)));
   $('ask-yes').textContent = yes;
@@ -77,10 +88,10 @@ const LINUX = /Linux/i.test(navigator.userAgent) && !/Android/i.test(navigator.u
 const CHROMIUM = !!window.chrome || /Chrom(e|ium)|Edg\//.test(navigator.userAgent);
 // Sous Linux, Chrome garde le Bluetooth des pages web derrière un réglage.
 const NO_BT = LINUX && CHROMIUM
-  ? 'Sous Linux, le navigateur ne donne le Bluetooth aux pages web qu\'après un réglage : ouvrir chrome://flags/#enable-web-bluetooth '
-    + '(à défaut chrome://flags/#enable-experimental-web-platform-features), choisir « Enabled », puis relancer le navigateur.'
-  : 'Ce navigateur n\'a pas le Bluetooth pour les pages web : utiliser Chrome, Edge ou Opera.';
-const why = (e) => (e && e.name === 'NotFoundError' ? 'Aucun appareil choisi.' : (e && e.message) || String(e));
+  ? L('Sous Linux, le navigateur ne donne le Bluetooth aux pages web qu\'après un réglage : ouvrir chrome://flags/#enable-web-bluetooth ')
+    + L('(à défaut chrome://flags/#enable-experimental-web-platform-features), choisir « Enabled », puis relancer le navigateur.')
+  : L('Ce navigateur n\'a pas le Bluetooth pour les pages web : utiliser Chrome, Edge ou Opera.');
+const why = (e) => (e && e.name === 'NotFoundError' ? L('Aucun appareil choisi.') : (e && e.message) || String(e));
 
 function setBusy(on) {
   state.busy = on;
@@ -94,7 +105,7 @@ function renderRadios() {
     const latest = state.manifest?.radios[id]?.releases[0];
     const n = counts ? counts[`flash/${id}/ok`] || 0 : null;
     const b = el('button', { type: 'button' }, el('b', {}, r.name), el('span', {}, latest ? latest.tag.replace(/^[a-z0-9]+-/, '') : '—'));
-    if (n != null) b.append(el('span', { className: 'uses', title: 'Firmwares envoyés depuis cette page, tous utilisateurs confondus' }, `${n.toLocaleString('fr-FR')} flash${n > 1 ? 's' : ''}`));
+    if (n != null) b.append(el('span', { className: 'uses', title: L('Firmwares envoyés depuis cette page, tous utilisateurs confondus') }, `${n.toLocaleString(LOCALE)} flash${(LANG === 'fr' ? n > 1 : n !== 1) ? L('s') : ''}`));
     b.setAttribute('role', 'radio');
     b.setAttribute('aria-checked', String(id === state.radio));
     b.onclick = () => selectRadio(id);
@@ -111,7 +122,7 @@ function selectRadio(id) {
   for (const b of $('tasks').children) {
     const t = b.dataset.tab;
     b.disabled = ['channels', 'photo', 'sats', 'ssb'].includes(t) && !feats.includes(t);
-    b.title = b.disabled ? `Le ${state.radios[id].name} n'a pas cette fonction` : '';
+    b.title = b.disabled ? L`Le ${state.radios[id].name} n'a pas cette fonction` : '';
   }
   if (!['firmware', 'help'].includes(state.tab) && !feats.includes(state.tab)) showTab('firmware');
   renderFirmware();
@@ -131,22 +142,22 @@ $('tasks').onclick = (e) => { const b = e.target.closest('button'); if (b && !b.
 
 const STEPS = {
   rt950: {
-    normal: ['Brancher le câble de programmation sur le poste et sur l\'ordinateur.', 'Allumer le poste normalement.',
-      'Cliquer sur « Choisir le poste et flasher » et choisir le port série du câble : le poste redémarre de lui-même dans son chargeur.'],
-    direct: ['Laisser le bouton du poste sur marche et retirer la batterie.', 'Tenir les deux touches latérales du bas et remettre la batterie en les tenant : l\'écran reste noir.',
-      'Brancher le câble de programmation, cliquer sur « Choisir le poste et flasher » et choisir son port série.'],
+    normal: [L('Brancher le câble de programmation sur le poste et sur l\'ordinateur.'), L('Allumer le poste normalement.'),
+      L('Cliquer sur « Choisir le poste et flasher » et choisir le port série du câble : le poste redémarre de lui-même dans son chargeur.')],
+    direct: [L('Laisser le bouton du poste sur marche et retirer la batterie.'), L('Tenir les deux touches latérales du bas et remettre la batterie en les tenant : l\'écran reste noir.'),
+      L('Brancher le câble de programmation, cliquer sur « Choisir le poste et flasher » et choisir son port série.')],
     warn: '',
   },
   rd55: {
-    normal: ['Batterie en place, poste éteint, câble de programmation branché.', 'Tenir le PTT et les deux touches latérales, puis allumer en les tenant : l\'écran reste noir et figé.',
-      'Cliquer sur « Choisir le poste et flasher » et choisir le port série du câble.'],
-    warn: 'Après le flash, vérifier l\'heure de compilation dans « À propos » : ce chargeur acquitte parfois sans écrire. Si elle n\'a pas changé, éteindre, revenir en mode mise à jour et recommencer.',
+    normal: [L('Batterie en place, poste éteint, câble de programmation branché.'), L('Tenir le PTT et les deux touches latérales, puis allumer en les tenant : l\'écran reste noir et figé.'),
+      L('Cliquer sur « Choisir le poste et flasher » et choisir le port série du câble.')],
+    warn: L('Après le flash, vérifier l\'heure de compilation dans « À propos » : ce chargeur acquitte parfois sans écrire. Si elle n\'a pas changé, éteindre, revenir en mode mise à jour et recommencer.'),
   },
   rm08: {
-    normal: ['Poste éteint, relié à l\'ordinateur par son câble USB.', 'Tenir EXIT et BAND, puis allumer : l\'écran reste noir.',
-      'Cliquer sur « Choisir le poste et flasher » et choisir le périphérique « KD32 Custm HID ».'],
-    warn: 'Après le flash, vérifier l\'heure de compilation dans « À propos » : ce chargeur acquitte parfois sans écrire.',
-    return: 'L\'image de retour usine ne sert qu\'à revenir au firmware Radtel : elle remet la mémoire du processeur comme à la sortie d\'usine (rétroéclairage allumé, écran vide, LED verte fixe = fait). Envoyer ensuite le fichier Radtel avec l\'outil du constructeur.',
+    normal: [L('Poste éteint, relié à l\'ordinateur par son câble USB.'), L('Tenir EXIT et BAND, puis allumer : l\'écran reste noir.'),
+      L('Cliquer sur « Choisir le poste et flasher » et choisir le périphérique « KD32 Custm HID ».')],
+    warn: L('Après le flash, vérifier l\'heure de compilation dans « À propos » : ce chargeur acquitte parfois sans écrire.'),
+    return: L('L\'image de retour usine ne sert qu\'à revenir au firmware Radtel : elle remet la mémoire du processeur comme à la sortie d\'usine (rétroéclairage allumé, écran vide, LED verte fixe = fait). Envoyer ensuite le fichier Radtel avec l\'outil du constructeur.'),
   },
 };
 
@@ -159,8 +170,8 @@ function renderFirmware() {
   const id = state.radio;
   const rels = state.manifest?.radios[id]?.releases || [];
   $('fw-release').replaceChildren(...rels.map((r, i) =>
-    el('option', { value: r.tag }, `${r.tag}${i === 0 ? ' — la dernière' : ''}${r.prerelease ? ' (pré-version)' : ''}`)));
-  if (!rels.length) $('fw-release').replaceChildren(el('option', {}, 'Aucune version recopiée sur ce site'));
+    el('option', { value: r.tag }, `${r.tag}${i === 0 ? L(' — la dernière') : ''}${r.prerelease ? L(' (pré-version)') : ''}`)));
+  if (!rels.length) $('fw-release').replaceChildren(el('option', {}, L('Aucune version recopiée sur ce site')));
   $('fw-release').disabled = !rels.length;
   $('fw-local').accept = FLASH[id].accept;
   $('fw-local').value = '';
@@ -176,7 +187,7 @@ function renderFirmware() {
 function renderRelease() {
   const rel = releaseOf();
   const files = rel ? rel.files : [];
-  $('fw-file').replaceChildren(...files.map((f) => el('option', { value: f.name }, `${f.label} — ${f.name}`)));
+  $('fw-file').replaceChildren(...files.map((f) => el('option', { value: f.name }, `${L(f.label)} — ${f.name}`)));
   $('fw-file-field').hidden = files.length < 2;
   const notes = $('fw-notes');
   notes.hidden = !rel || !rel.notes;
@@ -212,23 +223,23 @@ async function loadChosen() {
   const file = rel && (rel.files.find((f) => f.name === $('fw-file').value) || rel.files[0]);
   fw.role = file ? file.role : 'firmware';
   renderSteps();
-  if (!file) { facts('fw-facts', [['Fichier', 'aucun : choisir un fichier de cet ordinateur']]); return; }
-  facts('fw-facts', [['Fichier', file.name], ['Publié le', day(rel.published)], ['Taille', kb(file.size)], ['État', 'téléchargement…']]);
+  if (!file) { facts('fw-facts', [[L('Fichier'), L('aucun : choisir un fichier de cet ordinateur')]]); return; }
+  facts('fw-facts', [[L('Fichier'), file.name], [L('Publié le'), day(rel.published)], [L('Taille'), kb(file.size)], [L('État'), L('téléchargement…')]]);
   try {
     const r = await fetch(file.path, { cache: 'no-cache' });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const data = new Uint8Array(await r.arrayBuffer());
     if (seq !== loadSeq) return;
-    if ((await sha256(data)) !== file.sha256) throw new Error('empreinte différente de celle de la publication');
+    if ((await sha256(data)) !== file.sha256) throw new Error(L('empreinte différente de celle de la publication'));
     const info = FLASH[state.radio].check(data);
     if (seq !== loadSeq) return;
     Object.assign(fw, { data, name: `${rel.tag} / ${file.name}`, info: info.text });
-    facts('fw-facts', [['Fichier', file.name], ['Publié le', day(rel.published)], ['Taille', kb(file.size)],
-      ['Contenu', info.text], ['SHA-256', file.sha256], ['État', 'prêt, empreinte vérifiée']]);
+    facts('fw-facts', [[L('Fichier'), file.name], [L('Publié le'), day(rel.published)], [L('Taille'), kb(file.size)],
+      [L('Contenu'), info.text], ['SHA-256', file.sha256], [L('État'), L('prêt, empreinte vérifiée')]]);
     $('fw-go').disabled = state.busy;
   } catch (e) {
     if (seq !== loadSeq) return;
-    facts('fw-facts', [['Fichier', file.name], ['État', 'inutilisable : ' + why(e)]]);
+    facts('fw-facts', [[L('Fichier'), file.name], [L('État'), L('inutilisable : ') + why(e)]]);
   }
 }
 $('fw-release').onchange = renderRelease;
@@ -247,11 +258,11 @@ $('fw-local').onchange = async () => {
     const data = new Uint8Array(await f.arrayBuffer());
     const info = FLASH[state.radio].check(data);
     Object.assign(fw, { data, name: f.name, info: info.text, role: /retour_usine/i.test(f.name) ? 'return' : 'firmware' });
-    facts('fw-facts', [['Fichier', f.name + ' (de cet ordinateur)'], ['Taille', kb(data.length)], ['Contenu', info.text],
-      ['SHA-256', await sha256(data)], ['État', 'prêt']]);
+    facts('fw-facts', [[L('Fichier'), f.name + L(' (de cet ordinateur)')], [L('Taille'), kb(data.length)], [L('Contenu'), info.text],
+      ['SHA-256', await sha256(data)], [L('État'), L('prêt')]]);
     $('fw-go').disabled = state.busy;
   } catch (e) {
-    facts('fw-facts', [['Fichier', f.name], ['État', 'refusé : ' + why(e)]]);
+    facts('fw-facts', [[L('Fichier'), f.name], [L('État'), L('refusé : ') + why(e)]]);
   }
   renderSteps();
 };
@@ -272,7 +283,7 @@ async function checkFresh() {
       sessionStorage.setItem('mrx.latest.' + id, tag);
     }
     if (id !== state.radio || !tag || tag === mine.tag) return;
-    hint.textContent = `Le dépôt vient de publier ${tag} : elle sera proposée ici dans l'heure. En attendant, la télécharger depuis GitHub et la choisir ci-dessous.`;
+    hint.textContent = L`Le dépôt vient de publier ${tag} : elle sera proposée ici dans l'heure. En attendant, la télécharger depuis GitHub et la choisir ci-dessous.`;
     hint.hidden = false;
   } catch { /* hors ligne : on garde ce que le site a */ }
 }
@@ -281,13 +292,13 @@ $('fw-go').onclick = async () => {
   const id = state.radio, radio = state.radios[id], fw = state.fw;
   if (!fw.data || state.busy) return;
   const need = radio.link === 'hid' ? 'hid' : 'serial';
-  if (!support[need]) { result('fw-result', 'Ce navigateur ne sait pas parler au poste : utiliser Chrome, Edge ou Opera sur ordinateur.', 'bad'); return; }
+  if (!support[need]) { result('fw-result', L('Ce navigateur ne sait pas parler au poste : utiliser Chrome, Edge ou Opera sur ordinateur.'), 'bad'); return; }
   const direct = id === 'rt950' && document.querySelector('input[name="fw-mode"]:checked').value === 'direct';
-  const lines = [`${fw.name} va être écrit dans le ${radio.name}.`, fw.info + '.',
-    'Ne pas débrancher ni éteindre pendant l\'envoi. Le chargeur d\'usine n\'est pas réécrit : en cas d\'échec, on recommence.'];
-  if (fw.role === 'return') lines.splice(1, 0, 'C\'est l\'image de retour usine : après elle, le poste n\'a plus de firmware utilisable tant que celui de Radtel n\'est pas envoyé.');
-  if (fw.local) lines.splice(1, 0, 'Ce fichier vient de votre ordinateur : la page a vérifié sa forme, pas son origine.');
-  if (!(await ask(`Flasher le ${radio.name} ?`, lines, 'Choisir le poste et flasher'))) return;
+  const lines = [L`${fw.name} va être écrit dans le ${radio.name}.`, fw.info + '.',
+    L('Ne pas débrancher ni éteindre pendant l\'envoi. Le chargeur d\'usine n\'est pas réécrit : en cas d\'échec, on recommence.')];
+  if (fw.role === 'return') lines.splice(1, 0, L('C\'est l\'image de retour usine : après elle, le poste n\'a plus de firmware utilisable tant que celui de Radtel n\'est pas envoyé.'));
+  if (fw.local) lines.splice(1, 0, L('Ce fichier vient de votre ordinateur : la page a vérifié sa forme, pas son origine.'));
+  if (!(await ask(L`Flasher le ${radio.name} ?`, lines, L('Choisir le poste et flasher')))) return;
 
   let io;
   setBusy(true);
@@ -296,22 +307,22 @@ $('fw-go').onclick = async () => {
   try {
     io = await (need === 'hid' ? HidIO.open() : SerialIO.open());
     log(`Flash ${radio.name} : ${fw.name}`);
-    meter('fw-meter', 0, 1, 'recherche du chargeur');
+    meter('fw-meter', 0, 1, L('recherche du chargeur'));
     await FLASH[id].run(io, fw.data, {
       direct, log,
-      onProgress: (d, n) => meter('fw-meter', d, n, `${kb(d)} sur ${kb(n)}`),
+      onProgress: (d, n) => meter('fw-meter', d, n, L`${kb(d)} sur ${kb(n)}`),
     });
     const s = Math.round((Date.now() - t0) / 1000);
-    meter('fw-meter', 1, 1, `terminé en ${s} s`);
+    meter('fw-meter', 1, 1, L`terminé en ${s} s`);
     result('fw-result', fw.role === 'return'
-      ? 'Image de retour usine envoyée. Attendre la LED verte fixe avant d\'éteindre.'
-      : `Firmware envoyé en ${s} s : le poste redémarre. Vérifier l'heure de compilation dans « À propos ».`, 'ok');
-    log('Flash terminé');
+      ? L('Image de retour usine envoyée. Attendre la LED verte fixe avant d\'éteindre.')
+      : L`Firmware envoyé en ${s} s : le poste redémarre. Vérifier l'heure de compilation dans « À propos ».`, 'ok');
+    log(L('Flash terminé'));
     count(`flash/${id}/ok`);
   } catch (e) {
     if (io) count(`flash/${id}/echec`);
     meter('fw-meter', null);
-    result('fw-result', 'Échec : ' + why(e), 'bad');
+    result('fw-result', L('Échec : ') + why(e), 'bad');
     log('Flash : ' + why(e));
   } finally {
     if (io) await io.close();
@@ -325,7 +336,7 @@ function refreshLinkUi() {
   const on = !!state.session;
   $('link-dot').className = 'dot' + (state.busy ? ' busy' : on ? ' on' : '');
   const cable = !!state.radios[state.radio]?.cable;
-  $('link-btn').textContent = on ? 'Déconnecter' : cable ? 'Bluetooth' : 'Connecter le poste';
+  $('link-btn').textContent = on ? L('Déconnecter') : cable ? 'Bluetooth' : L('Connecter le poste');
   $('link-btn').disabled = state.busy;
   $('cable-btn').hidden = on || !cable;
   $('cable-btn').disabled = state.busy;
@@ -336,10 +347,10 @@ function refreshLinkUi() {
   $('ph-send').disabled = !on || state.busy || !photo.jpeg;
   $('ssb-send').disabled = !on || state.busy || !ssbPatch;
   $('fw-go').disabled = state.busy || !state.fw.data;
-  let text = cable ? 'Poste non connecté : par le câble de programmation ou par Bluetooth' : 'Bluetooth : poste non connecté';
+  let text = cable ? L('Poste non connecté : par le câble de programmation ou par Bluetooth') : L('Bluetooth : poste non connecté');
   if (on) {
     const s = state.status;
-    text = `${s ? MODELS[s.model] || 'Poste' : state.link.name} connecté${state.link.cable ? ' par le câble' : ''}`;
+    text = L`${s ? MODELS[s.model] || L('Poste') : state.link.name} connecté${state.link.cable ? L(' par le câble') : ''}`;
     if (s && s.freqHz) text += ` · ${mhz(s.freqHz)} MHz`;
   }
   $('link-text').textContent = text;
@@ -348,11 +359,11 @@ function refreshLinkUi() {
 
 function renderRadioFacts() {
   const s = state.status;
-  const ssbTxt = !s || s.ssb < 0 ? 'inconnu (poste non connecté, ou firmware sans cette fonction)'
-    : ['absent du poste', 'présent dans la mémoire du poste', 'compris dans le firmware'][s.ssb] || '?';
-  facts('ssb-facts', [['Dans le poste', ssbTxt], ['À envoyer', ssbPatch ? `${ssbPatch.length} octets, empreinte vérifiée` : 'choisir le fichier d\'origine']]);
-  let info = satCat ? `Catalogue du ${day(satCat.generated)} : ${satCat.sats.length} satellites amateurs (CelesTrak, AMSAT, SatNOGS).` : '';
-  if (s && s.sats >= 0) info += ` Le poste en a ${s.sats}` + (s.satMade ? `, table du ${day(new Date(s.satMade * 1000).toISOString())}.` : '.');
+  const ssbTxt = !s || s.ssb < 0 ? L('inconnu (poste non connecté, ou firmware sans cette fonction)')
+    : [L('absent du poste'), L('présent dans la mémoire du poste'), L('compris dans le firmware')][s.ssb] || '?';
+  facts('ssb-facts', [[L('Dans le poste'), ssbTxt], [L('À envoyer'), ssbPatch ? L`${ssbPatch.length} octets, empreinte vérifiée` : L('choisir le fichier d\'origine')]]);
+  let info = satCat ? L`Catalogue du ${day(satCat.generated)} : ${satCat.sats.length} satellites amateurs (CelesTrak, AMSAT, SatNOGS).` : '';
+  if (s && s.sats >= 0) info += L` Le poste en a ${s.sats}` + (s.satMade ? L`, table du ${day(new Date(s.satMade * 1000).toISOString())}.` : '.');
   $('sat-info').textContent = info;
 }
 
@@ -373,33 +384,33 @@ async function pollOnce() {
     const first = !state.status;
     state.status = s;
     if (first) {
-      log(`Poste reconnu : ${MODELS[s.model] || 'modèle ' + s.model}`);
+      log(L`Poste reconnu : ${MODELS[s.model] || L('modèle ') + s.model}`);
       const id = Object.keys(MODEL_OF).find((k) => MODEL_OF[k] === s.model);
       if (id) count(`liaison/${id}/${state.link.cable ? 'cable' : 'bluetooth'}`);
       if (id && id !== state.radio && !state.busy) selectRadio(id);
     }
     refreshLinkUi();
-  } catch (e) { if (!state.status) log('Interrogation sans réponse : ' + why(e)); }
+  } catch (e) { if (!state.status) log(L('Interrogation sans réponse : ') + why(e)); }
 }
 
 async function connect(cable) {
-  if (state.session) { await disconnect('Liaison fermée'); return; }
-  if (cable && !support.serial) { log('Ce navigateur n\'a pas le port série pour les pages web : utiliser Chrome, Edge ou Opera sur ordinateur.'); $('log').hidden = false; return; }
+  if (state.session) { await disconnect(L('Liaison fermée')); return; }
+  if (cable && !support.serial) { log(L('Ce navigateur n\'a pas le port série pour les pages web : utiliser Chrome, Edge ou Opera sur ordinateur.')); $('log').hidden = false; return; }
   if (!cable && !support.bluetooth) { log(NO_BT); $('log').hidden = false; return; }
-  const how = cable ? 'Câble' : 'Bluetooth';
+  const how = cable ? L('Câble') : 'Bluetooth';
   setBusy(true);
-  $('link-text').textContent = how + ' : connexion…';
+  $('link-text').textContent = how + L(' : connexion…');
   try {
     const link = cable
-      ? await SerialLink.open({ onClose: () => disconnect('Le câble a été débranché') })
-      : await BleLink.open({ any: $('link-any').checked, log, onClose: () => disconnect('La liaison Bluetooth s\'est coupée') });
+      ? await SerialLink.open({ onClose: () => disconnect(L('Le câble a été débranché')) })
+      : await BleLink.open({ any: $('link-any').checked, log, onClose: () => disconnect(L('La liaison Bluetooth s\'est coupée')) });
     state.link = link;
     state.session = new Session(link);
     if (cable) {
       // un firmware d'avant la liaison par câble ne répond rien : on le dit au lieu d'attendre
       const s = await state.session.exclusive(() => state.session.status(4)).catch(() => null);
-      if (!s) throw new Error('le poste ne répond pas sur le câble. Poste allumé, câble bien enfoncé ? Il faut aussi un firmware qui a la liaison par câble (voir l\'onglet Aide).');
-      log('Liaison ouverte par le câble (115 200 bauds)');
+      if (!s) throw new Error(L('le poste ne répond pas sur le câble. Poste allumé, câble bien enfoncé ? Il faut aussi un firmware qui a la liaison par câble (voir l\'onglet Aide).'));
+      log(L('Liaison ouverte par le câble (115 200 bauds)'));
     }
     await state.session.exclusive(() => state.session.setTime());
     setBusy(false);
@@ -439,10 +450,10 @@ async function transfer(prefix, data, format, kind, signal) {
   await withRadio(prefix, async (s) => {
     const info = await s.hello();
     const t0 = Date.now();
-    await s.send(data, format, info, { kind, signal, onProgress: (a, n) => meter(prefix + '-meter', a, n, `${kb(a)} sur ${kb(n)}`) });
+    await s.send(data, format, info, { kind, signal, onProgress: (a, n) => meter(prefix + '-meter', a, n, L`${kb(a)} sur ${kb(n)}`) });
     const sec = (Date.now() - t0) / 1000;
-    log(`Envoi de ${data.length} octets en ${sec.toFixed(0)} s (${s.resent} reprise(s))`);
-    done = `Envoyé et vérifié par le poste en ${Math.max(1, Math.round(sec))} s.`;
+    log(L`Envoi de ${data.length} octets en ${sec.toFixed(0)} s (${s.resent} reprise(s))`);
+    done = L`Envoyé et vérifié par le poste en ${Math.max(1, Math.round(sec))} s.`;
     count(`envoi/${linkedRadio()}/${{ ph: 'photo', sat: 'satellites', ssb: 'ssb' }[prefix]}`);
     return done;
   });
@@ -455,21 +466,21 @@ const chans = { items: [], aprs: null, max: 200, read: false };
 
 function chRow(c) {
   const tr = el('tr', { className: c.pos === ch.APRS ? 'aprs' : '' });
-  const tone = (i) => (i >= 0 ? (ch.CTCSS[i] / 10).toFixed(1).replace('.', ',') : '');
+  const tone = (i) => (i >= 0 ? dec((ch.CTCSS[i] / 10).toFixed(1)) : '');
   const shift = c.txHz - c.rxHz;
-  const tx = c.rxOnly ? 'écoute seule' : shift === 0 ? 'simplex' : `${mhz(c.txHz)} (${shift > 0 ? '+' : '−'}${(Math.abs(shift) / 1e6).toFixed(3).replace('.', ',')})`;
-  const edit = el('button', { className: 'icon', title: 'Modifier', type: 'button' }, '✎');
+  const tx = c.rxOnly ? L('écoute seule') : shift === 0 ? 'simplex' : `${mhz(c.txHz)} (${shift > 0 ? '+' : '−'}${dec((Math.abs(shift) / 1e6).toFixed(3))})`;
+  const edit = el('button', { className: 'icon', title: L('Modifier'), type: 'button' }, '✎');
   edit.onclick = () => editChannel(c);
   const acts = el('td', { className: 'acts' }, edit);
   if (c.pos !== ch.APRS) {
-    const del = el('button', { className: 'icon', title: 'Supprimer', type: 'button' }, '✕');
+    const del = el('button', { className: 'icon', title: L('Supprimer'), type: 'button' }, '✕');
     del.onclick = () => deleteChannel(c);
     acts.append(' ', del);
   }
   tr.append(
     el('td', { className: 'num' }, c.pos === ch.APRS ? 'APRS' : String(c.pos + 1)),
     el('td', {}, c.name), el('td', { className: 'num' }, mhz(c.rxHz)), el('td', { className: 'num' }, tx),
-    el('td', {}, 'LMH'[ch.powerIndex(c.powerMw)]), el('td', {}, c.wide ? '25 kHz' : '12,5 kHz'),
+    el('td', {}, 'LMH'[ch.powerIndex(c.powerMw)]), el('td', {}, c.wide ? '25 kHz' : dec('12.5') + ' kHz'),
     el('td', {}, (c.am ? 'AM' : c.discri ? 'DISC' : 'FM') + (c.rxDcs || c.txDcs ? ' · DCS' : '') + (c.scan ? ' · scan' : '')),
     el('td', { className: 'num' }, tone(c.rxTone)), el('td', { className: 'num' }, tone(c.txTone)),
     el('td', {}, ch.locatorOf(c.lat, c.lon)), acts);
@@ -481,28 +492,28 @@ function renderChannels() {
   if (chans.aprs) rows.push(chRow(chans.aprs));
   $('ch-table').tBodies[0].replaceChildren(...rows);
   $('ch-empty').hidden = chans.read;
-  $('ch-count').textContent = chans.read ? `${chans.items.length} sur ${chans.max}` : '';
+  $('ch-count').textContent = chans.read ? L`${chans.items.length} sur ${chans.max}` : '';
   $('ch-export').disabled = !chans.items.length;
 }
 
 $('ch-read').onclick = () => withRadio('ch', async (s) => {
-  const all = await ch.readAll(s, (d, n) => meter('ch-meter', d, n, `canal ${d} sur ${n}`));
+  const all = await ch.readAll(s, (d, n) => meter('ch-meter', d, n, L`canal ${d} sur ${n}`));
   Object.assign(chans, { items: all.items, aprs: all.aprs, max: all.max, read: true });
   renderChannels();
   countOnce(`envoi/${linkedRadio()}/canaux`);
-  return `${all.items.length} canal(aux) lus.`;
+  return L`${all.items.length} canal(aux) lus.`;
 });
 
 function fillTones(sel, v) {
-  sel.replaceChildren(el('option', { value: '-1' }, 'aucun'),
-    ...ch.CTCSS.map((t, i) => el('option', { value: String(i) }, (t / 10).toFixed(1).replace('.', ',') + ' Hz')));
+  sel.replaceChildren(el('option', { value: '-1' }, L('aucun')),
+    ...ch.CTCSS.map((t, i) => el('option', { value: String(i) }, dec((t / 10).toFixed(1)) + ' Hz')));
   sel.value = String(v);
 }
 
 function editChannel(c0) {
   const f = $('ch-form'), d = $('ch-edit');
   const isNew = c0.pos === ch.NEW;
-  $('ch-edit-title').textContent = isNew ? 'Nouveau canal' : c0.pos === ch.APRS ? 'Canal APRS' : `Canal ${c0.pos + 1}`;
+  $('ch-edit-title').textContent = isNew ? L('Nouveau canal') : c0.pos === ch.APRS ? L('Canal APRS') : L`Canal ${c0.pos + 1}`;
   f.name.value = c0.name;
   f.loc.value = ch.locatorOf(c0.lat, c0.lon);
   f.rx.value = (c0.rxHz / 1e6).toFixed(5);
@@ -517,12 +528,12 @@ function editChannel(c0) {
   f.scan.closest('label').hidden = !canScan;
   fillTones(f.rxtone, c0.rxTone);
   fillTones(f.txtone, c0.txTone);
-  $('ch-edit-note').textContent = c0.rxDcs || c0.txDcs ? 'Ce canal a un code DCS : il est conservé tel quel.' : '';
+  $('ch-edit-note').textContent = c0.rxDcs || c0.txDcs ? L('Ce canal a un code DCS : il est conservé tel quel.') : '';
   d.onclose = () => {
     if (d.returnValue !== 'yes') return;
     const num = (v) => Math.round(parseFloat(v.replace(',', '.')) * 1e6);
     const rx = num(f.rx.value), tx = f.tx.value.trim() ? num(f.tx.value) : rx;
-    if (!(rx > 1e6 && rx < 4e9) || !(tx > 1e6 && tx < 4e9)) { result('ch-result', 'Fréquence illisible : canal non enregistré.', 'bad'); return; }
+    if (!(rx > 1e6 && rx < 4e9) || !(tx > 1e6 && tx < 4e9)) { result('ch-result', L('Fréquence illisible : canal non enregistré.'), 'bad'); return; }
     const c = { ...c0, name: f.name.value.trim().slice(0, 16), rxHz: rx, txHz: tx, powerMw: ch.POWERS[+f.pwr.value],
       wide: f.wide.value === '1', am: f.mod.value === 'am', discri: f.mod.value === 'disc', rxOnly: f.rxonly.checked,
       scan: canScan ? f.scan.checked : !!c0.scan,
@@ -531,7 +542,7 @@ function editChannel(c0) {
     if (!loc) { c.lat = c.lon = null; }
     else if (loc.toUpperCase() !== ch.locatorOf(c0.lat, c0.lon)) {
       const p = ch.locatorParse(loc);
-      if (!p) { result('ch-result', 'Locator illisible (attendu : JN18 ou JN18EU) : canal non enregistré.', 'bad'); return; }
+      if (!p) { result('ch-result', L('Locator illisible (attendu : JN18 ou JN18EU) : canal non enregistré.'), 'bad'); return; }
       c.lat = p.lat; c.lon = p.lon;
     }
     saveChannel(c);
@@ -546,23 +557,23 @@ const saveChannel = (c) => withRadio('ch', async (s) => {
   else if (c.pos === ch.APRS) chans.aprs = c;
   else chans.items[c.pos] = c;
   renderChannels();
-  return `Canal « ${c.name || mhz(c.rxHz)} » enregistré dans le poste.`;
+  return L`Canal « ${c.name || mhz(c.rxHz)} » enregistré dans le poste.`;
 });
 
 async function deleteChannel(c) {
-  if (!(await ask('Supprimer ce canal ?', [`Canal ${c.pos + 1} « ${c.name || mhz(c.rxHz)} ». Les suivants remontent d'un rang.`], 'Supprimer'))) return;
+  if (!(await ask(L('Supprimer ce canal ?'), [L`Canal ${c.pos + 1} « ${c.name || mhz(c.rxHz)} ». Les suivants remontent d'un rang.`], L('Supprimer')))) return;
   withRadio('ch', async (s) => {
     await ch.remove(s, c.pos);
     chans.items.splice(c.pos, 1);
     chans.items.forEach((x, i) => { x.pos = i; });
     renderChannels();
-    return 'Canal supprimé.';
+    return L('Canal supprimé.');
   });
 }
 
 $('ch-add').onclick = () => {
-  if (!chans.read) { result('ch-result', 'Lire d\'abord les canaux du poste.', 'bad'); return; }
-  if (chans.items.length >= chans.max) { result('ch-result', 'La mémoire des canaux du poste est pleine.', 'bad'); return; }
+  if (!chans.read) { result('ch-result', L('Lire d\'abord les canaux du poste.'), 'bad'); return; }
+  if (chans.items.length >= chans.max) { result('ch-result', L('La mémoire des canaux du poste est pleine.'), 'bad'); return; }
   editChannel(ch.blank());
 };
 
@@ -574,7 +585,7 @@ $('ch-export').onclick = () => {
 };
 
 $('ch-import').onclick = () => {
-  if (!chans.read) { result('ch-result', 'Lire d\'abord les canaux du poste.', 'bad'); return; }
+  if (!chans.read) { result('ch-result', L('Lire d\'abord les canaux du poste.'), 'bad'); return; }
   $('ch-file').value = '';
   $('ch-file').click();
 };
@@ -584,19 +595,19 @@ $('ch-file').onchange = async () => {
   let list;
   try { list = ch.fromCsv(await f.text()); } catch (e) { result('ch-result', why(e), 'bad'); return; }
   const room = chans.max - chans.items.length;
-  if (!list.length) { result('ch-result', 'Aucun canal lisible dans ce fichier.', 'bad'); return; }
-  if (list.length > room) { result('ch-result', `Le fichier a ${list.length} canaux, il reste ${room} places dans le poste.`, 'bad'); return; }
-  if (!(await ask('Ajouter ces canaux ?', [`${list.length} canal(aux) de « ${f.name} » seront ajoutés à la suite des ${chans.items.length} du poste. Rien n'est effacé.`], 'Ajouter'))) return;
+  if (!list.length) { result('ch-result', L('Aucun canal lisible dans ce fichier.'), 'bad'); return; }
+  if (list.length > room) { result('ch-result', L`Le fichier a ${list.length} canaux, il reste ${room} places dans le poste.`, 'bad'); return; }
+  if (!(await ask(L('Ajouter ces canaux ?'), [L`${list.length} canal(aux) de « ${f.name} » seront ajoutés à la suite des ${chans.items.length} du poste. Rien n'est effacé.`], L('Ajouter')))) return;
   withRadio('ch', async (s) => {
     let n = 0;
     try {
       for (const c of list) {
         const l = await ch.write(s, c);
         chans.items.push({ ...c, pos: l.count - 1 });
-        meter('ch-meter', ++n, list.length, `canal ${n} sur ${list.length}`);
+        meter('ch-meter', ++n, list.length, L`canal ${n} sur ${list.length}`);
       }
     } finally { renderChannels(); }
-    return `${n} canal(aux) ajoutés.`;
+    return L`${n} canal(aux) ajoutés.`;
   });
 };
 
@@ -640,7 +651,7 @@ async function encodePhoto() {
   }
   photo.jpeg = progressive ? null : data;
   const { w, h } = phDef();
-  facts('ph-facts', [['Image', `${w} × ${h}`], ['Poids', progressive ? 'ce navigateur produit un JPEG que le poste ne lit pas' : kb(data.length)]]);
+  facts('ph-facts', [[L('Image'), `${w} × ${h}`], [L('Poids'), progressive ? L('ce navigateur produit un JPEG que le poste ne lit pas') : kb(data.length)]]);
   refreshLinkUi();
 }
 
@@ -648,7 +659,7 @@ async function loadPhoto(file) {
   if (!file) return;
   try {
     photo.img = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  } catch { result('ph-result', 'Cette image ne s\'ouvre pas.', 'bad'); return; }
+  } catch { result('ph-result', L('Cette image ne s\'ouvre pas.'), 'bad'); return; }
   photo.zoom = 1; photo.panX = photo.panY = 0;
   $('ph-zoom').value = '1';
   $('ph-drop').hidden = true;
@@ -729,7 +740,7 @@ async function loadSats() {
     satCat = await r.json();
     for (const s of satCat.sats) s.keep = sat.pick(s.tx).map((i) => s.tx[i]);
   } catch (e) {
-    result('sat-result', 'Catalogue des satellites indisponible : ' + why(e), 'bad');
+    result('sat-result', L('Catalogue des satellites indisponible : ') + why(e), 'bad');
     return;
   }
   renderSats();
@@ -746,9 +757,9 @@ function renderSats() {
   const now = Date.now() / 1000;
   $('sat-table').tBodies[0].replaceChildren(...list.map((s) => {
     const box = el('input', { type: 'checkbox', checked: satOn(s), disabled: !s.keep.length });
-    box.setAttribute('aria-label', 'Envoyer ' + s.short);
+    box.setAttribute('aria-label', L('Envoyer ') + s.short);
     box.onchange = () => {
-      if (box.checked && satCat.sats.filter(satOn).length >= sat.MAX_SATS) { box.checked = false; result('sat-result', `Le poste prend ${sat.MAX_SATS} satellites au plus.`, 'bad'); return; }
+      if (box.checked && satCat.sats.filter(satOn).length >= sat.MAX_SATS) { box.checked = false; result('sat-result', L`Le poste prend ${sat.MAX_SATS} satellites au plus.`, 'bad'); return; }
       satChoice[s.norad] = box.checked;
       store.set('sats', satChoice);
       tr.className = box.checked ? '' : 'off';
@@ -756,21 +767,21 @@ function renderSats() {
     };
     const txs = el('div', { className: 'txs' }, ...s.keep.map((t) => {
       const up = t.u ? ` ↑${mhz(t.u)}` : '';
-      const tone = t.c ? ` ${(t.c / 10).toFixed(1).replace('.', ',')} Hz` : '';
-      return el('span', { className: 'tx' + (sat.decodable(t.x) ? ' dec' : ''), title: `${sat.MODE_NAMES[t.m]} — décodeur : ${sat.DEC_NAMES[t.x]}` }, `${t.l} ↓${mhz(t.d)}${up}${tone}`);
+      const tone = t.c ? ` ${dec((t.c / 10).toFixed(1))} Hz` : '';
+      return el('span', { className: 'tx' + (sat.decodable(t.x) ? ' dec' : ''), title: L`${sat.MODE_NAMES[t.m]} — décodeur : ${sat.DEC_NAMES[t.x]}` }, `${t.l} ↓${mhz(t.d)}${up}${tone}`);
     }));
-    if (!s.keep.length) txs.append(el('span', { className: 'hint' }, 'aucune fréquence connue à portée du poste'));
+    if (!s.keep.length) txs.append(el('span', { className: 'hint' }, L('aucune fréquence connue à portée du poste')));
     const age = Math.max(0, Math.round((now - sat.elements(s.l1, s.l2).epoch) / 86400));
     const tr = el('tr', { className: satOn(s) ? '' : 'off' },
       el('td', {}, box), el('td', {}, el('b', {}, s.short), s.name !== s.short ? el('div', { className: 'hint' }, s.name) : ''),
       el('td', { className: 'num' }, String(s.norad)), el('td', {}, txs),
-      el('td', { className: 'hint' }, age === 0 ? "aujourd'hui" : `il y a ${age} j`));
+      el('td', { className: 'hint' }, age === 0 ? L("aujourd'hui") : L`il y a ${age} j`));
     return tr;
   }));
   countSats();
 }
 function countSats() {
-  if (satCat) $('sat-count').textContent = `${satCat.sats.filter(satOn).length} choisis sur ${sat.MAX_SATS} au plus`;
+  if (satCat) $('sat-count').textContent = L`${satCat.sats.filter(satOn).length} choisis sur ${sat.MAX_SATS} au plus`;
 }
 $('sat-search').oninput = renderSats;
 $('sat-auto').onclick = () => { satChoice = {}; store.set('sats', satChoice); renderSats(); };
@@ -780,7 +791,7 @@ $('sat-send').onclick = async () => {
   if (!satCat) return;
   const sel = satCat.sats.filter(satOn).sort((a, b) => a.short.localeCompare(b.short)).slice(0, sat.MAX_SATS)
     .map((s) => ({ short: s.short, norad: s.norad, l1: s.l1, l2: s.l2, txs: s.keep }));
-  if (!sel.length) { result('sat-result', 'Aucun satellite choisi.', 'bad'); return; }
+  if (!sel.length) { result('sat-result', L('Aucun satellite choisi.'), 'bad'); return; }
   // la date de la table ne change que si son contenu change
   const body = sat.build(sel, 0);
   let h = 2166136261;
@@ -798,12 +809,12 @@ $('ssb-file').onchange = async () => {
   const f = $('ssb-file').files[0];
   ssbPatch = null;
   if (!f) { refreshLinkUi(); return; }
-  result('ssb-found', 'Recherche du patch…');
+  result('ssb-found', L('Recherche du patch…'));
   try {
     ssbPatch = await ssb.extract(new Uint8Array(await f.arrayBuffer()));
   } catch (e) { result('ssb-found', why(e), 'bad'); refreshLinkUi(); return; }
-  if (ssbPatch) result('ssb-found', `Patch trouvé dans « ${f.name} » : ${ssbPatch.length} octets, empreinte vérifiée.`, 'ok');
-  else result('ssb-found', `Pas de patch dans « ${f.name} ». Il faut le fichier de mise à jour d'origine du constructeur (.BTF du RT-950 ou .binX du RM-08) : nos firmwares ne le contiennent pas.`, 'bad');
+  if (ssbPatch) result('ssb-found', L`Patch trouvé dans « ${f.name} » : ${ssbPatch.length} octets, empreinte vérifiée.`, 'ok');
+  else result('ssb-found', L`Pas de patch dans « ${f.name} ». Il faut le fichier de mise à jour d'origine du constructeur (.BTF du RT-950 ou .binX du RM-08) : nos firmwares ne le contiennent pas.`, 'bad');
   refreshLinkUi();
 };
 $('ssb-send').onclick = () => ssbPatch && transfer('ssb', ssbPatch, FORMAT.SSB, 'ssb');
@@ -812,36 +823,36 @@ $('ssb-send').onclick = () => ssbPatch && transfer('ssb', ssbPatch, FORMAT.SSB, 
 
 async function start() {
   const missing = [];
-  if (!support.serial) missing.push('le port série');
-  if (!support.hid) missing.push('l\'USB');
-  if (!support.bluetooth) missing.push('le Bluetooth');
+  if (!support.serial) missing.push(L('le port série'));
+  if (!support.hid) missing.push(L('l\'USB'));
+  if (!support.bluetooth) missing.push(L('le Bluetooth'));
   if (missing.length === 1 && !support.bluetooth && LINUX && CHROMIUM) {
     $('support').hidden = false;
-    $('support').textContent = NO_BT + ' Le flash du firmware, lui, marche sans cela.';
+    $('support').textContent = NO_BT + L(' Le flash du firmware, lui, marche sans cela.');
   } else if (missing.length) {
     $('support').hidden = false;
     $('support').textContent = missing.length === 3
-      ? 'Ce navigateur ne donne aux pages web ni le port série, ni l\'USB, ni le Bluetooth : la page se consulte, mais ne peut pas parler au poste. Utiliser Chrome, Edge ou Opera sur ordinateur.'
-      : `Ce navigateur ne donne pas ${missing.join(' ni ')} aux pages web : une partie des fonctions manquera (voir l'onglet Aide).`;
+      ? L('Ce navigateur ne donne aux pages web ni le port série, ni l\'USB, ni le Bluetooth : la page se consulte, mais ne peut pas parler au poste. Utiliser Chrome, Edge ou Opera sur ordinateur.')
+      : L`Ce navigateur ne donne pas ${missing.join(L(' ni '))} aux pages web : une partie des fonctions manquera (voir l'onglet Aide).`;
   }
   try {
     state.radios = await (await fetch('radios.json', { cache: 'no-cache' })).json();
   } catch (e) {
     $('support').hidden = false;
-    $('support').textContent = 'La page n\'a pas pu charger la liste des postes : ' + why(e);
+    $('support').textContent = L('La page n\'a pas pu charger la liste des postes : ') + why(e);
     return;
   }
   try {
     const r = await fetch('firmware/manifest.json', { cache: 'no-cache' });
     if (r.ok) state.manifest = await r.json();
   } catch { /* pas de copie des publications : fichiers locaux seulement */ }
-  if (state.manifest) $('help-built').textContent = `Publications recopiées le ${new Date(state.manifest.generated).toLocaleString('fr-FR')}.`;
+  if (state.manifest) $('help-built').textContent = L`Publications recopiées le ${new Date(state.manifest.generated).toLocaleString(LOCALE)}.`;
   if (!state.radios[state.radio]) state.radio = Object.keys(state.radios)[0];
   const want = location.hash.slice(1);
   showTab(document.querySelector(`[data-tab="${CSS.escape(want)}"]`) ? want : 'firmware');
   selectRadio(state.radio);
   renderChannels();
-  facts('ph-facts', [['Image', 'aucune photo choisie']]);
+  facts('ph-facts', [[L('Image'), L('aucune photo choisie')]]);
   refreshLinkUi();
   if (COUNTER) {
     onCounts((c) => { counts = c; renderRadios(); renderCounts(); });
@@ -852,7 +863,7 @@ async function start() {
 
 function renderCounts() {
   const rows = [];
-  const n = (k) => (counts[k] || 0).toLocaleString('fr-FR');
+  const n = (k) => (counts[k] || 0).toLocaleString(LOCALE);
   for (const [id, r] of Object.entries(state.radios)) {
     rows.push(el('tr', {}, el('td', {}, r.name), el('td', { className: 'num' }, n(`flash/${id}/ok`)), el('td', { className: 'num' }, n(`flash/${id}/echec`)),
       el('td', { className: 'num' }, n(`liaison/${id}/cable`)), el('td', { className: 'num' }, n(`liaison/${id}/bluetooth`)),
@@ -860,7 +871,7 @@ function renderCounts() {
       el('td', { className: 'num' }, n(`envoi/${id}/satellites`)), el('td', { className: 'num' }, n(`envoi/${id}/ssb`))));
   }
   $('use-table').tBodies[0].replaceChildren(...rows);
-  $('use-visits').textContent = `${n('visite')} visite(s) de la page.`;
+  $('use-visits').textContent = L`${n('visite')} visite(s) de la page.`;
   $('use-card').hidden = false;
 }
 start();

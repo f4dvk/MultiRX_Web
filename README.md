@@ -64,6 +64,12 @@ python3 tests/e2e.py [fichier d'origine]   # l'interface, dans Chrome, contre de
 Le port série, l'USB et le Bluetooth ne sont donnés qu'aux pages servies en
 HTTPS ou depuis `localhost`.
 
+## Deux langues
+
+La page est écrite en français ; l'anglais vient du dictionnaire `js/en.js`, rangé par texte français. Le choix FR / EN est en haut de la page, il est mémorisé, et un navigateur non francophone arrive en anglais. Un lien peut imposer la langue : `?lang=en` ou `?lang=fr`.
+
+Pour ajouter un texte : dans le code, `L('texte')` ou ``L`Canal ${n}` `` (module `js/i18n.js`) ; dans `index.html`, écrire le texte en français (attribut `data-i18n` sur un bloc qui contient des balises). Puis ajouter sa traduction à `js/en.js` : `npm test` échoue tant qu'un texte n'a pas la sienne. Les notes de version restent dans la langue du dépôt.
+
 ## Organisation
 
 | Fichier | Rôle |
@@ -75,6 +81,7 @@ HTTPS ou depuis `localhost`.
 | `js/ssb.js` | recherche du patch SSB dans le fichier d'origine |
 | `js/web.js` | port série, USB HID et Bluetooth du navigateur |
 | `js/app.js` | l'interface |
+| `js/i18n.js`, `js/en.js` | choix de la langue, dictionnaire anglais |
 | `tools/sync.mjs` | recopie des publications et du catalogue |
 
 ## État

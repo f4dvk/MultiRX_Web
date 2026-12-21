@@ -11,7 +11,7 @@ import asyncio, json, os, subprocess, sys, tempfile, time, urllib.request
 import websockets
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-URL = "http://localhost:8950/"
+URL = "http://localhost:8950/?lang=fr"      # le banc lit les textes français
 PORT = 9357
 SHOTS = os.environ.get("SHOTS", "")
 
@@ -211,6 +211,18 @@ async def run(stock):
 
         await p.js("document.getElementById('link-btn').click()")
         await p.wait("document.getElementById('link-text').textContent.includes('non connecté')", "déconnexion")
+        # --- les deux langues : le choix recharge la page, textes de la page et du code traduits ---
+        await p.js("document.querySelector('#lang [data-lang=en]').click()")
+        await p.wait("document.documentElement.lang === 'en' && document.querySelectorAll('#radios button').length === 3", "page en anglais")
+        en = await p.js("[document.querySelector('[data-tab=channels]').textContent, document.getElementById('link-text').textContent,"
+                        " document.querySelector('#fw-steps li').textContent, document.querySelector('#lang [aria-pressed=true]').dataset.lang, location.search]")
+        assert en[0] == "Channels" and "not connected" in en[1] and "radio" in en[2].lower() and en[3] == "en" and en[4] == "?lang=en", en
+        await p.shot("e2e_en")
+        await p.js("document.querySelector('#lang [data-lang=fr]').click()")
+        await p.wait("document.documentElement.lang === 'fr' && document.querySelectorAll('#radios button').length === 3", "retour au français")
+        assert await p.js("document.querySelector('[data-tab=channels]').textContent") == "Canaux"
+        print("ok  langue : anglais puis retour au français")
+
         errs = [e for e in p.errors if e]
         assert not errs, "erreurs dans la console :\n  " + "\n  ".join(errs)
         print("ok  aucune erreur dans la console")

@@ -4,6 +4,7 @@
 // des données. Le poste répond par type | 0x80 et le même seq. Les nombres
 // sont en petit-boutiste.
 
+import { L } from './i18n.js';
 export const T = {
   HELLO: 1, BEGIN: 2, DATA: 3, END: 4, ABORT: 5,
   POLL: 0x16, SPEED: 0x1d,
@@ -17,19 +18,19 @@ export const MODELS = { 1: 'RD-55', 2: 'RT-950', 3: 'UV-5R Mini', 4: 'RM-08' };
 
 const STATUS = {
   picture: {
-    1: "refusé : la zone image du poste contient d'autres données",
-    3: "l'image n'est pas arrivée intacte",
-    5: "le poste est en train d'émettre une image",
+    1: L("refusé : la zone image du poste contient d'autres données"),
+    3: L("l'image n'est pas arrivée intacte"),
+    5: L("le poste est en train d'émettre une image"),
   },
   ssb: {
-    1: 'refusé : la zone du patch dans la mémoire du poste contient d\'autres données',
-    3: "le patch n'est pas arrivé intact dans le poste",
-    5: "le poste est en train de charger le patch : quittez l'écran HF et recommencez",
+    1: L('refusé : la zone du patch dans la mémoire du poste contient d\'autres données'),
+    3: L("le patch n'est pas arrivé intact dans le poste"),
+    5: L("le poste est en train de charger le patch : quittez l'écran HF et recommencez"),
   },
   sat: {
-    1: 'refusé : la zone des satellites dans la mémoire du poste contient d\'autres données',
-    3: "la table n'est pas arrivée intacte dans le poste",
-    4: 'table refusée par le poste (firmware trop ancien ?)',
+    1: L('refusé : la zone des satellites dans la mémoire du poste contient d\'autres données'),
+    3: L("la table n'est pas arrivée intacte dans le poste"),
+    4: L('table refusée par le poste (firmware trop ancien ?)'),
   },
 };
 
@@ -37,13 +38,13 @@ export function statusText(status, kind = 'picture') {
   const own = STATUS[kind] && STATUS[kind][status];
   if (own) return own;
   switch (status) {
-    case ST.OK: return 'terminé';
-    case ST.REFUSED: return 'refusé par le poste';
-    case ST.FLASH: return "erreur d'écriture dans la mémoire du poste";
-    case ST.CHECKSUM: return 'les données ne sont pas arrivées intactes';
-    case ST.BADREQ: return 'demande refusée par le poste';
-    case ST.BUSY: return 'le poste est occupé';
-    default: return `réponse inconnue (${status})`;
+    case ST.OK: return L('terminé');
+    case ST.REFUSED: return L('refusé par le poste');
+    case ST.FLASH: return L("erreur d'écriture dans la mémoire du poste");
+    case ST.CHECKSUM: return L('les données ne sont pas arrivées intactes');
+    case ST.BADREQ: return L('demande refusée par le poste');
+    case ST.BUSY: return L('le poste est occupé');
+    default: return L`réponse inconnue (${status})`;
   }
 }
 
@@ -73,7 +74,7 @@ export function pictureCrc(data) {
 }
 
 export function frame(type, seq, payload = new Uint8Array(0)) {
-  if (payload.length > 196) throw new Error('trame trop longue');
+  if (payload.length > 196) throw new Error(L('trame trop longue'));
   const out = new Uint8Array(payload.length + 6);
   out[0] = 0xa5;
   out[1] = type;
@@ -187,7 +188,7 @@ export class Session {
         if (anyType && r.seq === this.seq) return null;
       }
     }
-    throw new LinkError('Le poste ne répond pas. Vérifiez que son Bluetooth est en service.');
+    throw new LinkError(L('Le poste ne répond pas. Vérifiez que son Bluetooth est en service.'));
   }
 
   async abort() {
@@ -196,7 +197,7 @@ export class Session {
 
   async hello() {
     const p = await this.ask(T.HELLO);
-    if (p.length < 12) throw new LinkError('Réponse du poste incomplète.');
+    if (p.length < 12) throw new LinkError(L('Réponse du poste incomplète.'));
     return { version: p[0], maxData: p[1], room: readLe32(p, 2), hasPicture: p[6] !== 0, format: p[7], length: readLe32(p, 8) };
   }
 
@@ -239,9 +240,9 @@ export class Session {
   async send(data, format, info, { kind = 'picture', onProgress = () => {}, signal = null,
     window = 4, slowMs = 30000, silenceMs = 2000, lostMs = 500 } = {}) {
     const fail = (st) => { const s = statusText(st, kind); return new LinkError(s[0].toUpperCase() + s.slice(1) + '.'); };
-    if (!data.length) throw new LinkError('Rien à envoyer.');
+    if (!data.length) throw new LinkError(L('Rien à envoyer.'));
     if (data.length > info.room)
-      throw new LinkError(`Trop grand : ${Math.ceil(data.length / 1024)} Ko pour ${Math.floor(info.room / 1024)} Ko dans le poste.`);
+      throw new LinkError(L`Trop grand : ${Math.ceil(data.length / 1024)} Ko pour ${Math.floor(info.room / 1024)} Ko dans le poste.`);
     const maxData = Math.min(192, Math.max(16, info.maxData));
     this.resent = 0;
 
@@ -252,7 +253,7 @@ export class Session {
 
     let acked = 0, sent = 0, last = now(), silences = 0;
     while (acked < data.length) {
-      if (signal && signal.aborted) { await this.abort(); throw new LinkError('Envoi annulé.'); }
+      if (signal && signal.aborted) { await this.abort(); throw new LinkError(L('Envoi annulé.')); }
       while (sent < data.length && sent - acked < window * maxData) {
         const n = Math.min(maxData, data.length - sent);
         this.seq = (this.seq + 1) & 0xff;
@@ -263,7 +264,7 @@ export class Session {
       const t = now();
       if (!r) {
         if (t - last > silenceMs) {
-          if (++silences > 8) throw new LinkError('La liaison avec le poste est coupée.');
+          if (++silences > 8) throw new LinkError(L('La liaison avec le poste est coupée.'));
           sent = acked;
           last = t;
           this.resent++;

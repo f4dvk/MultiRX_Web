@@ -3,10 +3,11 @@
 // 168 octets par satellite, petit-boutiste). Ce module sert à la page et à
 // l'outil qui prépare les données du site.
 
+import { L } from './i18n.js';
 export const MODE = { FM: 0, APRS: 1, CW: 2, DATA: 3, LINEAR: 4, OTHER: 5 };
-export const MODE_NAMES = ['FM', 'APRS', 'CW', 'Données', 'Linéaire', 'Autre'];
+export const MODE_NAMES = ['FM', 'APRS', 'CW', L('Données'), L('Linéaire'), L('Autre')];
 export const DEC = { NONE: 0, APRS: 1, SSTV: 2, CW: 3, TLM9K6: 4, TLM4K8: 5, TLM1K2: 6, OTHER: 7 };
-export const DEC_NAMES = ['aucun', 'APRS', 'SSTV', 'CW', 'TLM 9k6', 'TLM 4k8', 'TLM 1k2', 'hors portée'];
+export const DEC_NAMES = [L('aucun'), 'APRS', 'SSTV', 'CW', 'TLM 9k6', 'TLM 4k8', 'TLM 1k2', L('hors portée')];
 
 export const MAX_SATS = 64;
 export const MAX_TX = 4;
@@ -70,7 +71,7 @@ export function elements(l1, l2) {
     meanAnomaly: Number(l2.slice(43, 51).trim()),
     meanMotion: Number(l2.slice(52, 63).trim()),
   };
-  for (const k in e) if (!isFinite(e[k])) throw new Error('éléments illisibles');
+  for (const k in e) if (!isFinite(e[k])) throw new Error(L('éléments illisibles'));
   return e;
 }
 

@@ -6,6 +6,15 @@
 <title>MultiRX Web — firmware et réglages des postes</title>
 <meta name="description" content="Mettre à jour le firmware des postes RT-950, RD-55 et RM-08 et régler leurs canaux, satellites, photo SSTV et patch SSB, depuis le navigateur.">
 <link rel="stylesheet" href="css/app.css">
+<script>
+/* la langue avant le premier affichage : la page est écrite en français, l'anglais est posé par js/i18n.js */
+(function () {
+  var l = null, d = document.documentElement;
+  try { l = new URLSearchParams(location.search).get('lang') || localStorage.getItem('mrx.lang'); } catch (e) { /* stockage refusé */ }
+  if (l !== 'fr' && l !== 'en') l = /^fr\b/i.test(navigator.language || '') ? 'fr' : 'en';
+  if (l === 'en') { d.lang = 'en'; d.classList.add('i18n-wait'); setTimeout(function () { d.classList.remove('i18n-wait'); }, 2000); }
+})();
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f766e'/%3E%3Cpath d='M6 21l5-10 5 7 4-5 6 8' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -17,6 +26,10 @@
       <h1>MultiRX Web</h1>
       <p>Firmware et réglages des postes, depuis le navigateur</p>
     </div>
+  </div>
+  <div class="lang" id="lang" role="group" aria-label="Langue">
+    <button type="button" data-lang="fr" lang="fr" title="Français">FR</button>
+    <button type="button" data-lang="en" lang="en" title="English">EN</button>
   </div>
   <div class="radios" id="radios" role="radiogroup" aria-label="Poste"></div>
 </header>
@@ -117,7 +130,7 @@
       <h2>La photo à émettre en SSTV</h2>
       <div class="stage" id="ph-stage">
         <canvas id="ph-canvas" width="640" height="496"></canvas>
-        <p class="drop" id="ph-drop">Déposer une photo ici, ou la choisir ci-contre.<br>Elle se recadre à la souris : glisser pour déplacer, molette pour agrandir.</p>
+        <p class="drop" id="ph-drop" data-i18n>Déposer une photo ici, ou la choisir ci-contre.<br>Elle se recadre à la souris : glisser pour déplacer, molette pour agrandir.</p>
       </div>
     </div>
     <div class="card">
@@ -172,8 +185,8 @@
   <div class="cols">
     <div class="card">
       <h2>Patch SSB du récepteur HF</h2>
-      <p>Le récepteur HF du poste (SI4732) ne reçoit la BLU qu'avec un patch qui appartient à Silicon Labs. Il n'est ni dans nos firmwares ni sur ce site : il se trouve dans le <strong>fichier de mise à jour d'origine du constructeur</strong>, que vous possédez avec votre poste.</p>
-      <p>Choisissez ce fichier (<code>.BTF</code> ou <code>.binX</code> du firmware Radtel) : la page y cherche le patch, vérifie son empreinte, et l'envoie au poste. Le fichier ne quitte pas votre ordinateur.</p>
+      <p data-i18n>Le récepteur HF du poste (SI4732) ne reçoit la BLU qu'avec un patch qui appartient à Silicon Labs. Il n'est ni dans nos firmwares ni sur ce site : il se trouve dans le <strong>fichier de mise à jour d'origine du constructeur</strong>, que vous possédez avec votre poste.</p>
+      <p data-i18n>Choisissez ce fichier (<code>.BTF</code> ou <code>.binX</code> du firmware Radtel) : la page y cherche le patch, vérifie son empreinte, et l'envoie au poste. Le fichier ne quitte pas votre ordinateur.</p>
       <div class="field"><label for="ssb-file">Fichier de mise à jour d'origine</label><input type="file" id="ssb-file"></div>
       <p class="result" id="ssb-found" role="status"></p>
     </div>
@@ -193,27 +206,27 @@
     <div class="card prose">
       <h2>Ce qu'il faut</h2>
       <ul>
-        <li><strong>Un navigateur Chrome, Edge ou Opera récent</strong>, sur ordinateur. Firefox et Safari n'ont ni le port série, ni l'USB, ni le Bluetooth pour les pages web.</li>
-        <li><strong>Firmware du RT-950 et du RD-55</strong> : le câble de programmation du poste (port série USB).</li>
-        <li><strong>Firmware du RM-08</strong> : son câble USB (le poste se présente comme un périphérique USB).</li>
-        <li><strong>Canaux, photo, satellites, patch SSB du RT-950</strong> : le même câble de programmation que pour le firmware (bouton « Câble » du bandeau du bas), poste allumé normalement, avec un firmware qui a la liaison par câble (les versions d'avant ne répondent pas : la page le dit). Le Bluetooth marche aussi.</li>
-        <li><strong>Canaux, photo, satellites, patch SSB des autres postes</strong> : le Bluetooth de l'ordinateur ; le poste doit tourner avec notre firmware, Bluetooth en service (Service → BT). Sur téléphone Android, Chrome suffit pour cette partie.</li>
+        <li data-i18n><strong>Un navigateur Chrome, Edge ou Opera récent</strong>, sur ordinateur. Firefox et Safari n'ont ni le port série, ni l'USB, ni le Bluetooth pour les pages web.</li>
+        <li data-i18n><strong>Firmware du RT-950 et du RD-55</strong> : le câble de programmation du poste (port série USB).</li>
+        <li data-i18n><strong>Firmware du RM-08</strong> : son câble USB (le poste se présente comme un périphérique USB).</li>
+        <li data-i18n><strong>Canaux, photo, satellites, patch SSB du RT-950</strong> : le même câble de programmation que pour le firmware (bouton « Câble » du bandeau du bas), poste allumé normalement, avec un firmware qui a la liaison par câble (les versions d'avant ne répondent pas : la page le dit). Le Bluetooth marche aussi.</li>
+        <li data-i18n><strong>Canaux, photo, satellites, patch SSB des autres postes</strong> : le Bluetooth de l'ordinateur ; le poste doit tourner avec notre firmware, Bluetooth en service (Service → BT). Sur téléphone Android, Chrome suffit pour cette partie.</li>
       </ul>
       <h2>Sous Linux</h2>
       <ul>
-        <li>Port série : votre compte doit être dans le groupe <code>dialout</code> (<code>sudo usermod -aG dialout $USER</code>, puis se reconnecter).</li>
-        <li>RM-08 : une règle udev donne l'accès au périphérique USB :<br><code>SUBSYSTEM=="hidraw", ATTRS{idVendor}=="2e3c", ATTRS{idProduct}=="5745", MODE="0660", TAG+="uaccess"</code><br>dans <code>/etc/udev/rules.d/70-rm08.rules</code>, puis <code>sudo udevadm control --reload</code> et rebrancher.</li>
-        <li>Bluetooth : Chrome ne le donne aux pages web qu'après un réglage. Ouvrir <code>chrome://flags/#enable-web-bluetooth</code> (à défaut <code>chrome://flags/#enable-experimental-web-platform-features</code>), choisir « Enabled », relancer le navigateur. Le service <code>bluetooth</code> du système doit tourner.</li>
+        <li data-i18n>Port série : votre compte doit être dans le groupe <code>dialout</code> (<code>sudo usermod -aG dialout $USER</code>, puis se reconnecter).</li>
+        <li data-i18n>RM-08 : une règle udev donne l'accès au périphérique USB :<br><code>SUBSYSTEM=="hidraw", ATTRS{idVendor}=="2e3c", ATTRS{idProduct}=="5745", MODE="0660", TAG+="uaccess"</code><br>dans <code>/etc/udev/rules.d/70-rm08.rules</code>, puis <code>sudo udevadm control --reload</code> et rebrancher.</li>
+        <li data-i18n>Bluetooth : Chrome ne le donne aux pages web qu'après un réglage. Ouvrir <code>chrome://flags/#enable-web-bluetooth</code> (à défaut <code>chrome://flags/#enable-experimental-web-platform-features</code>), choisir « Enabled », relancer le navigateur. Le service <code>bluetooth</code> du système doit tourner.</li>
       </ul>
     </div>
     <div class="card prose">
       <h2>Si quelque chose se passe mal</h2>
       <ul>
-        <li><strong>Le chargeur d'usine du poste n'est jamais réécrit</strong> : un flash interrompu se reprend toujours en remettant le poste en mode mise à jour et en recommençant.</li>
-        <li><strong>Après chaque flash</strong>, vérifier l'heure de compilation dans « À propos » : le chargeur du RD-55 et celui du RM-08 acquittent parfois sans écrire. Si l'heure n'a pas changé, recommencer.</li>
-        <li><strong>RD-55</strong> : batterie en place pendant le flash (sans elle, l'écriture décroche).</li>
-        <li><strong>RM-08, retour au firmware Radtel</strong> : envoyer d'abord l'« image de retour usine » (elle remet la mémoire du processeur comme à la sortie d'usine), attendre la LED verte fixe, puis seulement le fichier Radtel avec l'outil du constructeur. Envoyé directement, le firmware Radtel laisse l'écran noir.</li>
-        <li><strong>Bluetooth</strong> : une seule application à la fois peut être reliée au poste. Fermer l'appli du téléphone avant de connecter cette page.</li>
+        <li data-i18n><strong>Le chargeur d'usine du poste n'est jamais réécrit</strong> : un flash interrompu se reprend toujours en remettant le poste en mode mise à jour et en recommençant.</li>
+        <li data-i18n><strong>Après chaque flash</strong>, vérifier l'heure de compilation dans « À propos » : le chargeur du RD-55 et celui du RM-08 acquittent parfois sans écrire. Si l'heure n'a pas changé, recommencer.</li>
+        <li data-i18n><strong>RD-55</strong> : batterie en place pendant le flash (sans elle, l'écriture décroche).</li>
+        <li data-i18n><strong>RM-08, retour au firmware Radtel</strong> : envoyer d'abord l'« image de retour usine » (elle remet la mémoire du processeur comme à la sortie d'usine), attendre la LED verte fixe, puis seulement le fichier Radtel avec l'outil du constructeur. Envoyé directement, le firmware Radtel laisse l'écran noir.</li>
+        <li data-i18n><strong>Bluetooth</strong> : une seule application à la fois peut être reliée au poste. Fermer l'appli du téléphone avant de connecter cette page.</li>
       </ul>
       <h2>D'où viennent les fichiers</h2>
       <p>Les firmwares proposés sont les fichiers des dernières publications de chaque dépôt, recopiés tels quels à côté de cette page (un navigateur ne peut pas les télécharger directement depuis GitHub) ; leur empreinte SHA-256 est affichée. Le catalogue des satellites réunit CelesTrak, l'AMSAT et la base SatNOGS.</p>

@@ -3,6 +3,7 @@
 //   rx(4 Hz) tx(4 Hz) puissance(4 mW) drapeaux(1) mode(1) tonRx(1) tonTx(1)
 //   dcsRx(1) dcsTx(1) nom[16] lat(4) lon(4)
 
+import { L } from './i18n.js';
 import { T, ST, readLe32, concat, LinkError, sleep } from './proto.js';
 
 export const WIRE = 42;
@@ -71,7 +72,7 @@ const le16 = (v) => Uint8Array.of(v & 0xff, (v >> 8) & 0xff);
 
 export async function list(session) {
   const p = await session.ask(T.CHLIST, new Uint8Array(0), { tries: 3 });
-  if (p.length < 6) throw new LinkError('Ce poste ne donne pas ses canaux par la liaison.');
+  if (p.length < 6) throw new LinkError(L('Ce poste ne donne pas ses canaux par la liaison.'));
   return { count: p[0] | (p[1] << 8), max: p[2] | (p[3] << 8), result: p[4], serial: p[5] };
 }
 
@@ -103,17 +104,17 @@ async function change(session, type, payload) {
     st = (await session.ask(type, payload))[0];
     if (st === ST.BUSY) await sleep(300);
   }
-  if (st !== ST.OK) throw new LinkError('Le poste a refusé le changement.');
+  if (st !== ST.OK) throw new LinkError(L('Le poste a refusé le changement.'));
   const until = Date.now() + 6000;
   while (Date.now() < until) {
     await sleep(250);
     const l = await list(session);
     if (l.serial !== before.serial) {
-      if (l.result !== ST.OK) throw new LinkError("Le poste n'a pas pu enregistrer (mémoire pleine ?).");
+      if (l.result !== ST.OK) throw new LinkError(L("Le poste n'a pas pu enregistrer (mémoire pleine ?)."));
       return l;
     }
   }
-  throw new LinkError("Le poste n'a pas confirmé le changement.");
+  throw new LinkError(L("Le poste n'a pas confirmé le changement."));
 }
 
 export const write = (session, c) => change(session, T.CHWRITE, concat(le16(c.pos), wire(c)));
@@ -204,7 +205,7 @@ export function fromCsv(text) {
   if (!rows.length) return [];
   const head = rows[0].map((h) => h.trim().toLowerCase());
   const col = (name) => head.indexOf(name);
-  if (col('rx_mhz') < 0) throw new Error('Colonne « rx_mhz » absente : ce fichier ne vient pas de cette page.');
+  if (col('rx_mhz') < 0) throw new Error(L('Colonne « rx_mhz » absente : ce fichier ne vient pas de cette page.'));
   const out = [];
   for (const r of rows.slice(1)) {
     const g = (name) => { const k = col(name); return k >= 0 && r[k] != null ? r[k].trim() : ''; };

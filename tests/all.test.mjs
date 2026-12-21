@@ -413,3 +413,28 @@ test('compteur : clés admises, origine, cumul', async () => {
   assert.equal((await call('OPTIONS', '/')).status, 204);
   assert.deepEqual((await call('GET', '/')).body.counts, { 'flash/rt950/ok': 2, 'liaison/rm08/bluetooth': 1 });
 });
+
+// ---- deux langues ------------------------------------------------------------------------------
+
+test('anglais : chaque texte du code et de la page a sa traduction', async () => {
+  const { EN, EN_HTML, SAME } = await import('../js/en.js');
+  const { jsKeys, htmlKeys } = await import('../tools/i18n-keys.mjs');
+  const radios = JSON.parse(readFileSync(root + 'radios.json', 'utf8'));
+  const labels = Object.values(radios).flatMap((r) => r.files.map((f) => f.label));
+  const js = await jsKeys(), html = await htmlKeys();
+  assert.ok(js.length > 200 && html.length > 100, 'extraction des textes');
+  assert.deepEqual([...js, ...labels].filter((k) => !(k in EN) && !SAME.includes(k)), [], 'textes du code sans traduction');
+  assert.deepEqual(html.filter((k) => !(k in EN_HTML) && !SAME.includes(k)), [], 'textes de la page sans traduction');
+  // une traduction place chaque valeur du gabarit français
+  for (const [k, v] of Object.entries(EN)) {
+    assert.equal(new Set(v.match(/\{\d\}/g) || []).size, (k.match(/\{\}/g) || []).length, k);
+  }
+});
+
+test('L : texte simple et gabarit, en français hors navigateur', async () => {
+  const { L, LANG, dec } = await import('../js/i18n.js');
+  assert.equal(LANG, 'fr');
+  assert.equal(L('Fichier'), 'Fichier');
+  assert.equal(L`canal ${3} sur ${200}`, 'canal 3 sur 200');
+  assert.equal(dec('12.5'), '12,5');
+});

@@ -2,6 +2,7 @@
 // programmation), USB HID (chargeur du RM-08) et Bluetooth (liaison des
 // postes, service FFE0).
 
+import { L } from './i18n.js';
 import { T, frame, ReplyParser, LinkError, sleep } from './proto.js';
 import { RM08_USB, FlashError } from './flash.js';
 
@@ -54,7 +55,7 @@ export class SerialIO {
   async read(n, timeoutMs) {
     const end = Date.now() + timeoutMs;
     while (this.have < n) {
-      if (this.dead) throw new FlashError('Le port série s\'est fermé (câble débranché ?).');
+      if (this.dead) throw new FlashError(L('Le port série s\'est fermé (câble débranché ?).'));
       const left = end - Date.now();
       if (left <= 0) break;
       let timer;
@@ -116,7 +117,7 @@ export class SerialLink {
   }
 
   async write(bytes) {
-    if (this.closed) throw new LinkError('Le câble a été débranché.');
+    if (this.closed) throw new LinkError(L('Le câble a été débranché.'));
     await this.writer.write(bytes);
   }
 
@@ -135,10 +136,10 @@ export class HidIO {
   static async open() {
     const list = await navigator.hid.requestDevice({ filters: [RM08_USB] });
     const dev = list[0];
-    if (!dev) throw new FlashError('Aucun poste choisi.');
+    if (!dev) throw new FlashError(L('Aucun poste choisi.'));
     // le chargeur se présente « KD32 Custm HID », le firmware « Custm HID »
     if (dev.productName && !/KD32/i.test(dev.productName))
-      throw new FlashError(`Ce périphérique (« ${dev.productName} ») est le poste allumé normalement, pas son chargeur. Éteindre, tenir EXIT + BAND, allumer.`);
+      throw new FlashError(L`Ce périphérique (« ${dev.productName} ») est le poste allumé normalement, pas son chargeur. Éteindre, tenir EXIT + BAND, allumer.`);
     if (!dev.opened) await dev.open();
     return new HidIO(dev);
   }
@@ -229,23 +230,23 @@ export class BleLink {
     for (let k = 0; k < 3; k++) {
       try { await link.connect(); err = null; break; } catch (e) { err = e; await sleep(700); }
     }
-    if (err) throw new LinkError('Connexion Bluetooth impossible : ' + err.message);
+    if (err) throw new LinkError(L('Connexion Bluetooth impossible : ') + err.message);
     // d'abord une interrogation simple : après une reconnexion, le poste et
     // son module peuvent mettre une seconde ou deux à se retrouver à la même vitesse
     if (!(await link.alive(6))) {
       link.close();
-      throw new LinkError('relié au module Bluetooth, mais le poste ne répond pas. Sur le poste : Service → BT sur ON. '
-        + 'Sinon l\'éteindre cinq secondes et le rallumer, puis reconnecter.');
+      throw new LinkError(L('relié au module Bluetooth, mais le poste ne répond pas. Sur le poste : Service → BT sur ON. ')
+        + L('Sinon l\'éteindre cinq secondes et le rallumer, puis reconnecter.'));
     }
-    log('Le poste répond');
+    log(L('Le poste répond'));
     try { await link.speedUp(log); } catch { /* le poste reste à sa vitesse */ }
-    if (!(await link.alive(5))) log('Plus de réponse après le changement de vitesse');
+    if (!(await link.alive(5))) log(L('Plus de réponse après le changement de vitesse'));
     await link.probeChunk(log);
     if (!(await link.alive(5))) {
       link.close();
-      throw new LinkError('le poste ne répond plus après l\'essai de taille d\'écriture. Merci de transmettre ce journal.');
+      throw new LinkError(L('le poste ne répond plus après l\'essai de taille d\'écriture. Merci de transmettre ce journal.'));
     }
-    log(`Liaison ouverte (${link.fast ? '115 200' : '9 600'} bauds, écritures de ${link.chunk} octets)`);
+    log(L`Liaison ouverte (${link.fast ? '115 200' : '9 600'} bauds, écritures de ${link.chunk} octets)`);
     return link;
   }
 
@@ -283,9 +284,9 @@ export class BleLink {
     for (let o = 0; o < bytes.length; o += this.chunk) {
       const part = bytes.subarray(o, Math.min(o + this.chunk, bytes.length));
       for (let tries = 0; ; tries++) {
-        if (this.closed) throw new LinkError("La liaison Bluetooth s'est coupée.");
+        if (this.closed) throw new LinkError(L("La liaison Bluetooth s'est coupée."));
         try { await this.char.writeValueWithoutResponse(part); break; } catch (e) {
-          if (tries > 20) throw new LinkError('Écriture Bluetooth impossible : ' + e.message);
+          if (tries > 20) throw new LinkError(L('Écriture Bluetooth impossible : ') + e.message);
           await sleep(15);
         }
       }
@@ -342,7 +343,7 @@ export class BleLink {
     };
     if ((await ask(2)) == null) return;         // le poste ne connaît pas SPEED
     if ((await module(2)) && (await ask(0xff)) === 2) { this.fast = true; return; }
-    log('Passage à 115 200 bauds refusé : retour à 9 600');
+    log(L('Passage à 115 200 bauds refusé : retour à 9 600'));
     await module(0);
     await sleep(1500);
   }
@@ -377,7 +378,7 @@ export class BleLink {
       // courir encore quand la suite commence
       const heard = (await wait).length > 0;
       const ok = sent && heard;
-      log(`Écriture de ${size} octets : ${ok ? 'passe' : sent ? 'sans réponse' : 'refusée par le navigateur'}`);
+      log(L`Écriture de ${size} octets : ${ok ? L('passe') : sent ? L('sans réponse') : L('refusée par le navigateur')}`);
       if (ok) { this.chunk = size; return; }
       await sleep(700);       // le poste oublie une trame restée incomplète
     }
