@@ -37,6 +37,21 @@ for (const b of $('lang').children) {
   };
 }
 
+// Le champ de fichier du navigateur parle la langue du navigateur, pas celle de la page :
+// il est caché derrière un bouton et un nom de fichier à nous.
+const filePick = {};
+for (const input of document.querySelectorAll('input[type="file"]:not([hidden])')) {
+  const name = el('span', { className: 'name' });
+  const btn = el('button', { type: 'button' }, L('Choisir un fichier'));
+  btn.onclick = () => input.click();
+  const show = () => { name.textContent = input.files[0] ? input.files[0].name : L('Aucun fichier choisi'); };
+  input.addEventListener('change', show);
+  input.hidden = true;
+  input.after(el('div', { className: 'filepick' }, btn, name));
+  filePick[input.id] = show;
+  show();
+}
+
 let counts = null;
 /** Le poste relié (celui qu'il annonce), sinon celui choisi dans la page. */
 const linkedRadio = () => Object.keys(MODEL_OF).find((k) => state.status && MODEL_OF[k] === state.status.model) || state.radio;
@@ -175,6 +190,7 @@ function renderFirmware() {
   $('fw-release').disabled = !rels.length;
   $('fw-local').accept = FLASH[id].accept;
   $('fw-local').value = '';
+  filePick['fw-local']();
   state.fw.local = false;
   $('fw-local-clear').hidden = true;
   $('fw-mode-field').hidden = id !== 'rt950';
@@ -266,7 +282,7 @@ $('fw-local').onchange = async () => {
   }
   renderSteps();
 };
-$('fw-local-clear').onclick = () => { $('fw-local').value = ''; state.fw.local = false; $('fw-local-clear').hidden = true; loadChosen(); };
+$('fw-local-clear').onclick = () => { $('fw-local').value = ''; filePick['fw-local'](); state.fw.local = false; $('fw-local-clear').hidden = true; loadChosen(); };
 
 // Le site recopie les publications toutes les heures : on dit si le dépôt en a une plus récente.
 async function checkFresh() {

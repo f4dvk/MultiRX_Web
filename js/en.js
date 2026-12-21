@@ -490,6 +490,10 @@ export const EN = {
     "refused by the browser",
   "Image de retour usine":
     "Factory return image",
+  "Choisir un fichier":
+    "Choose a file",
+  "Aucun fichier choisi":
+    "No file chosen",
 };
 
 export const EN_HTML = {
