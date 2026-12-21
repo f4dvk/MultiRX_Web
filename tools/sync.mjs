@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { catalogue } from '../js/sat.js';
+import { splitNotes } from './notes.mjs';
 import { rd55Check, rt950Check, rm08Check } from '../js/flash.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -67,7 +68,7 @@ async function firmwares() {
       if (!files.length) continue;
       files.sort((x, y) => (x.role === 'firmware' ? 0 : 1) - (y.role === 'firmware' ? 0 : 1));
       out.push({ tag: rel.tag_name, name: rel.name || rel.tag_name, prerelease: !!rel.prerelease,
-        published: rel.published_at, url: rel.html_url, notes: (rel.body || '').slice(0, 6000), files });
+        published: rel.published_at, url: rel.html_url, ...splitNotes(rel.body || ''), files });
       console.log(`  ${id} ${rel.tag_name} : ${files.map((f) => f.name).join(', ')}`);
     }
     if (!out.length) throw new Error(`${radio.repo} : aucune release exploitable`);

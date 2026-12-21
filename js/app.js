@@ -206,8 +206,11 @@ function renderRelease() {
   $('fw-file').replaceChildren(...files.map((f) => el('option', { value: f.name }, `${L(f.label)} — ${f.name}`)));
   $('fw-file-field').hidden = files.length < 2;
   const notes = $('fw-notes');
+  // la note anglaise quand la publication en a une, sinon la française, annoncée comme telle
+  const en = LANG === 'en' && rel && rel.notes_en;
   notes.hidden = !rel || !rel.notes;
-  if (rel) notes.querySelector('pre').textContent = rel.notes;
+  notes.querySelector('summary').textContent = en || LANG === 'fr' ? L('Notes de cette version') : L('Notes de cette version (en français)');
+  if (rel) notes.querySelector('pre').textContent = en || rel.notes;
   loadChosen();
 }
 

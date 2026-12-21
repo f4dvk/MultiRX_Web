@@ -68,7 +68,7 @@ HTTPS ou depuis `localhost`.
 
 La page est écrite en français ; l'anglais vient du dictionnaire `js/en.js`, rangé par texte français. Le choix FR / EN est en haut de la page, il est mémorisé, et un navigateur non francophone arrive en anglais. Un lien peut imposer la langue : `?lang=en` ou `?lang=fr`.
 
-Pour ajouter un texte : dans le code, `L('texte')` ou ``L`Canal ${n}` `` (module `js/i18n.js`) ; dans `index.html`, écrire le texte en français (attribut `data-i18n` sur un bloc qui contient des balises). Puis ajouter sa traduction à `js/en.js` : `npm test` échoue tant qu'un texte n'a pas la sienne. Les notes de version restent dans la langue du dépôt.
+Pour ajouter un texte : dans le code, `L('texte')` ou ``L`Canal ${n}` `` (module `js/i18n.js`) ; dans `index.html`, écrire le texte en français (attribut `data-i18n` sur un bloc qui contient des balises). Puis ajouter sa traduction à `js/en.js` : `npm test` échoue tant qu'un texte n'a pas la sienne. Les notes de version : la note d'une publication porte le français, puis `<!-- en -->` et sa traduction (un trait et un titre « English » autour, pour le lecteur de GitHub) ; `tools/notes.mjs` les sépare. Sans traduction, la page anglaise montre la note française et le dit.
 
 ## Organisation
 

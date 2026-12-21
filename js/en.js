@@ -494,6 +494,10 @@ export const EN = {
     "Choose a file",
   "Aucun fichier choisi":
     "No file chosen",
+  "Notes de cette version":
+    "Release notes",
+  "Notes de cette version (en français)":
+    "Release notes (in French)",
 };
 
 export const EN_HTML = {
@@ -562,7 +566,7 @@ export const EN_HTML = {
   "Fichier":
     "File",
   "Notes de cette version":
-    "Release notes (in French)",
+    "Release notes",
   "ou":
     "or",
   "Un fichier de cet ordinateur":

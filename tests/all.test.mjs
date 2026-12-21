@@ -438,3 +438,10 @@ test('L : texte simple et gabarit, en français hors navigateur', async () => {
   assert.equal(L`canal ${3} sur ${200}`, 'canal 3 sur 200');
   assert.equal(dec('12.5'), '12,5');
 });
+
+test('notes de version : le français, puis l\'anglais après la marque', async () => {
+  const { splitNotes } = await import('../tools/notes.mjs');
+  assert.deepEqual(splitNotes('## Scan\n\n- vite\n\n---\n\nEssais : faits.\n\n---\n\n<!-- en -->\n## English\n\n## Scan\n\n- fast\n'),
+    { notes: '## Scan\n\n- vite\n\n---\n\nEssais : faits.', notes_en: '## Scan\n\n- fast' });
+  assert.deepEqual(splitNotes('Une note d\'avant.\n'), { notes: 'Une note d\'avant.' });
+});
