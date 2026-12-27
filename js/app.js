@@ -174,6 +174,7 @@ const STEPS = {
       L('Cliquer sur « Choisir le poste et flasher » et choisir le périphérique « KD32 Custm HID ».')],
     warn: L('Après le flash, vérifier l\'heure de compilation dans « À propos » : ce chargeur acquitte parfois sans écrire.'),
     return: L('L\'image de retour usine ne sert qu\'à revenir au firmware Radtel : elle remet la mémoire du processeur comme à la sortie d\'usine (rétroéclairage allumé, écran vide, LED verte fixe = fait). Envoyer ensuite le fichier Radtel avec l\'outil du constructeur.'),
+    stock: L('Ce fichier remet le firmware Radtel d\'origine en une seule fois : au premier démarrage il remet la mémoire du processeur comme à la sortie d\'usine, puis le firmware Radtel démarre. Si le poste s\'éteint à ce premier allumage, le rallumer. Pas encore essayé sur un poste : si l\'écran reste noir, prendre l\'« image de retour usine » d\'une version précédente, puis le fichier Radtel.'),
   },
 };
 
@@ -219,7 +220,7 @@ function renderSteps() {
   const s = STEPS[state.radio];
   const direct = state.radio === 'rt950' && document.querySelector('input[name="fw-mode"]:checked').value === 'direct';
   $('fw-steps').replaceChildren(...(direct ? s.direct : s.normal).map((t) => el('li', {}, t)));
-  $('fw-warn').textContent = state.fw.role === 'return' && s.return ? s.return : s.warn;
+  $('fw-warn').textContent = s[state.fw.role] || s.warn;
 }
 for (const r of document.querySelectorAll('input[name="fw-mode"]')) r.onchange = renderSteps;
 
@@ -277,7 +278,7 @@ $('fw-local').onchange = async () => {
   try {
     const data = new Uint8Array(await f.arrayBuffer());
     const info = FLASH[state.radio].check(data);
-    Object.assign(fw, { data, name: f.name, info: info.text, role: /retour_usine/i.test(f.name) ? 'return' : 'firmware' });
+    Object.assign(fw, { data, name: f.name, info: info.text, role: /retour_usine_unique/i.test(f.name) ? 'stock' : /retour_usine/i.test(f.name) ? 'return' : 'firmware' });
     facts('fw-facts', [[L('Fichier'), f.name + L(' (de cet ordinateur)')], [L('Taille'), kb(data.length)], [L('Contenu'), info.text],
       ['SHA-256', await sha256(data)], [L('État'), L('prêt')]]);
     $('fw-go').disabled = state.busy;
@@ -317,6 +318,7 @@ $('fw-go').onclick = async () => {
   const lines = [L`${fw.name} va être écrit dans le ${radio.name}.`, fw.info + '.',
     L('Ne pas débrancher ni éteindre pendant l\'envoi. Le chargeur d\'usine n\'est pas réécrit : en cas d\'échec, on recommence.')];
   if (fw.role === 'return') lines.splice(1, 0, L('C\'est l\'image de retour usine : après elle, le poste n\'a plus de firmware utilisable tant que celui de Radtel n\'est pas envoyé.'));
+  if (fw.role === 'stock') lines.splice(1, 0, L('C\'est le firmware Radtel d\'origine : après lui, le poste ne tourne plus avec notre firmware.'));
   if (fw.local) lines.splice(1, 0, L('Ce fichier vient de votre ordinateur : la page a vérifié sa forme, pas son origine.'));
   if (!(await ask(L`Flasher le ${radio.name} ?`, lines, L('Choisir le poste et flasher')))) return;
 
@@ -334,7 +336,7 @@ $('fw-go').onclick = async () => {
     });
     const s = Math.round((Date.now() - t0) / 1000);
     meter('fw-meter', 1, 1, L`terminé en ${s} s`);
-    result('fw-result', fw.role === 'return'
+    result('fw-result', fw.role === 'stock' ? L('Firmware Radtel envoyé. Si le poste s\'éteint au premier allumage, le rallumer.') : fw.role === 'return'
       ? L('Image de retour usine envoyée. Attendre la LED verte fixe avant d\'éteindre.')
       : L`Firmware envoyé en ${s} s : le poste redémarre. Vérifier l'heure de compilation dans « À propos ».`, 'ok');
     log(L('Flash terminé'));

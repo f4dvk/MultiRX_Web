@@ -166,7 +166,11 @@ test('RM-08 : trame identique à celle de l\'outil de référence', () => {
 });
 
 test('RM-08 : flash complet contre un faux chargeur, image de retour comprise', needFw, async () => {
-  for (const role of ['firmware', 'return']) {
+  // l'image de retour : en deux temps (return) ou le firmware Radtel en un seul fichier (stock)
+  const has = (role) => manifest.radios.rm08.releases[0].files.some((x) => x.role === role);
+  const roles = ['firmware', 'return', 'stock'].filter(has);
+  assert.ok(roles.includes('firmware') && roles.length >= 2, 'firmware et retour usine');
+  for (const role of roles) {
     const data = fw('rm08', role);
     rm08Check(data);
     const image = [];

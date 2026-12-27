@@ -1,0 +1,7 @@
+#!/bin/sh
+# Essai d'envoi de courrier depuis le serveur, comme le fait feedback.php
+# (même utilisateur www-data, même adresse lue dans feedback_to.txt), sans
+# rien poster sur le site : aucun message n'apparaît sur la page.
+#   usage : sh essai_mail.sh utilisateur@serveur
+[ -n "$1" ] || { echo "usage : sh $0 utilisateur@serveur"; exit 1; }
+ssh -t "$1" 'echo Rj0kKHN1ZG8gZmluZCAvdmFyL3d3dyAvc3J2IC9ob21lIC9vcHQgLW5hbWUgZmVlZGJhY2tfdG8udHh0IDI+L2Rldi9udWxsIHwgaGVhZCAtMSkKWyAtbiAiJEYiIF0gfHwgeyBlY2hvICJmZWVkYmFja190by50eHQgaW50cm91dmFibGUiOyBleGl0IDE7IH0KZWNobyAiQWRyZXNzZSBsdWUgZGFucyA6ICRGIgpjb21tYW5kIC12IHNlbmRtYWlsID4vZGV2L251bGwgMj4mMSAmJiBlY2hvICJzZW5kbWFpbCA6ICQoY29tbWFuZCAtdiBzZW5kbWFpbCkiIHx8IGVjaG8gInNlbmRtYWlsIDogQUJTRU5UIChhdWN1biBwcm9ncmFtbWUgZCdlbnZvaSBkZSBjb3VycmllciBpbnN0YWxsw6kpIgpzdWRvIC11IHd3dy1kYXRhIHBocCAtciAnJHRvID0gdHJpbShmaWxlX2dldF9jb250ZW50cygkYXJndlsxXSkpOyAkb2sgPSBtYWlsKCR0bywgIkVzc2FpIE11bHRpUlggV2ViIiwgIkVzc2FpIGQgZW52b2kgZGVwdWlzIGxlIHNlcnZldXIgOiBzaSBjZSBtZXNzYWdlIGFycml2ZSwgbGUgZm9ybXVsYWlyZSBkdSBzaXRlIHBldXQgZW52b3llciBkdSBjb3Vycmllci5cbiIsICJDb250ZW50LVR5cGU6IHRleHQvcGxhaW47IGNoYXJzZXQ9VVRGLTgiKTsgZWNobyAkb2sgPyAibWFpbCgpIDogYWNjZXB0w6ksIHJlZ2FyZGVyIGxhIGJvw650ZSAoZXQgbGVzIGluZMOpc2lyYWJsZXMpXG4iIDogIm1haWwoKSA6IFJFRlVTw4lcbiI7JyAiJEYiCg== | base64 -d | sh'

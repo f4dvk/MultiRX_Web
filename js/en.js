@@ -4,6 +4,14 @@
 // s'écrit pareil dans les deux langues. tests/all.test.mjs vérifie qu'aucun texte n'est oublié.
 
 export const EN = {
+  "Ce fichier remet le firmware Radtel d'origine en une seule fois : au premier démarrage il remet la mémoire du processeur comme à la sortie d'usine, puis le firmware Radtel démarre. Si le poste s'éteint à ce premier allumage, le rallumer. Pas encore essayé sur un poste : si l'écran reste noir, prendre l'« image de retour usine » d'une version précédente, puis le fichier Radtel.":
+    "This file puts the original Radtel firmware back in one go: at the first start it sets the processor memory as it left the factory, then the Radtel firmware starts. If the radio switches off at that first power-on, switch it on again. Not yet tried on a radio: if the screen stays dark, take the “factory return image” of an earlier version, then the Radtel file.",
+  "C'est le firmware Radtel d'origine : après lui, le poste ne tourne plus avec notre firmware.":
+    "This is the original Radtel firmware: after it, the radio no longer runs our firmware.",
+  "Firmware Radtel envoyé. Si le poste s'éteint au premier allumage, le rallumer.":
+    "Radtel firmware sent. If the radio switches off at the first power-on, switch it on again.",
+  "Retour au firmware Radtel, en un seul fichier":
+    "Back to the Radtel firmware, in a single file",
   "Bug":
     "Bug",
   "Évolution":
@@ -527,6 +535,8 @@ export const EN = {
 };
 
 export const EN_HTML = {
+  "<strong>RM-08, retour au firmware Radtel</strong> : choisir « Retour au firmware Radtel, en un seul fichier » dans la liste des fichiers et le flasher comme un firmware. Envoyé tel quel, le fichier de Radtel laisse l'écran noir. Si le fichier unique ne démarre pas, l'« image de retour usine » des versions précédentes reste valable : l'envoyer, attendre la LED verte fixe, puis envoyer le fichier Radtel avec l'outil du constructeur.":
+    "<strong>RM-08, back to the Radtel firmware</strong>: choose “Back to the Radtel firmware, in a single file” in the list of files and flash it like a firmware. Sent as it is, the Radtel file leaves the screen dark. If the single file does not start, the “factory return image” of the earlier versions still works: send it, wait for the steady green LED, then send the Radtel file with the manufacturer's tool.",
   "Bug / demande":
     "Bug / request",
   "Votre message est envoyé par e-mail à l'auteur des firmwares et <strong>affiché plus bas, visible de tous</strong>, pour que chacun voie ce qui est déjà signalé. L'indicatif ou l'e-mail de réponse n'est pas affiché.":
@@ -587,8 +597,6 @@ export const EN_HTML = {
     "<strong>After each flash</strong>, check the build time in “About”: the bootloaders of the RD-55 and of the RM-08 sometimes acknowledge without writing. If the time has not changed, start again.",
   "<strong>RD-55</strong> : batterie en place pendant le flash (sans elle, l'écriture décroche).":
     "<strong>RD-55</strong>: battery fitted while flashing (without it, the write drops out).",
-  "<strong>RM-08, retour au firmware Radtel</strong> : envoyer d'abord l'« image de retour usine » (elle remet la mémoire du processeur comme à la sortie d'usine), attendre la LED verte fixe, puis seulement le fichier Radtel avec l'outil du constructeur. Envoyé directement, le firmware Radtel laisse l'écran noir.":
-    "<strong>RM-08, going back to the Radtel firmware</strong>: first send the “factory return image” (it puts the memory of the processor back as it left the factory), wait for the steady green LED, and only then send the Radtel file with the manufacturer's tool. Sent directly, the Radtel firmware leaves the screen black.",
   "<strong>Bluetooth</strong> : une seule application à la fois peut être reliée au poste. Fermer l'appli du téléphone avant de connecter cette page.":
     "<strong>Bluetooth</strong>: only one application at a time can be connected to the radio. Close the phone app before connecting this page.",
   "Langue":

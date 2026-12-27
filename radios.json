@@ -4,28 +4,59 @@
     "repo": "f4dvk/Sarsat_RT-950",
     "link": "serial",
     "cable": true,
-    "features": ["channels", "photo", "sats", "ssb"],
+    "features": [
+      "channels",
+      "photo",
+      "sats",
+      "ssb"
+    ],
     "files": [
-      { "match": "\\.btf$", "label": "Firmware" }
+      {
+        "match": "\\.btf$",
+        "label": "Firmware"
+      }
     ]
   },
   "rd55": {
     "name": "RD-55",
     "repo": "f4dvk/Sarsat_RD-55",
     "link": "serial",
-    "features": ["channels", "photo"],
+    "features": [
+      "channels",
+      "photo"
+    ],
     "files": [
-      { "match": "\\.dat$", "label": "Firmware" }
+      {
+        "match": "\\.dat$",
+        "label": "Firmware"
+      }
     ]
   },
   "rm08": {
     "name": "RM-08",
     "repo": "f4dvk/Sarsat_RM-08",
     "link": "hid",
-    "features": ["channels", "photo", "sats", "ssb"],
+    "features": [
+      "channels",
+      "photo",
+      "sats",
+      "ssb"
+    ],
     "files": [
-      { "match": "retour_usine\\.binx$", "label": "Image de retour usine", "role": "return" },
-      { "match": "\\.binx$", "label": "Firmware" }
+      {
+        "match": "retour_usine_unique\\.binx$",
+        "label": "Retour au firmware Radtel, en un seul fichier",
+        "role": "stock"
+      },
+      {
+        "match": "retour_usine\\.binx$",
+        "label": "Image de retour usine",
+        "role": "return"
+      },
+      {
+        "match": "\\.binx$",
+        "label": "Firmware"
+      }
     ]
   }
 }
