@@ -868,6 +868,7 @@ async function start() {
     const r = await fetch('firmware/manifest.json', { cache: 'no-cache' });
     if (r.ok) state.manifest = await r.json();
   } catch { /* pas de copie des publications : fichiers locaux seulement */ }
+  fbVersions();
   if (state.manifest) $('help-built').textContent = L`Publications recopiées le ${new Date(state.manifest.generated).toLocaleString(LOCALE)}.`;
   if (!state.radios[state.radio]) state.radio = Object.keys(state.radios)[0];
   const want = location.hash.slice(1);
@@ -882,6 +883,9 @@ async function start() {
     countOnce('visite');
   }
 }
+
+/** Liste des versions du formulaire « Bug / demande » : posée plus bas, si le formulaire existe. */
+let fbVersions = () => {};
 
 function renderCounts() {
   const rows = [];
@@ -926,13 +930,29 @@ if (FEEDBACK) {
   showList();
   $('tab-report-btn').hidden = false;
   $('fb-radio').value = state.radio;
+  // Les versions proposées sont celles du poste choisi (publications recopiées
+  // sur ce site) ; « Autre » ouvre le champ libre, pour un build qui n'y est pas.
+  fbVersions = () => {
+    const id = $('fb-radio').value, sel = $('fb-fw'), was = sel.value;
+    const rels = state.manifest?.radios[id]?.releases || [];
+    sel.replaceChildren(el('option', { value: '' }, L('Je ne sais pas')),
+      ...rels.map((r) => el('option', { value: r.tag }, `${r.tag}${r.prerelease ? L(' (pré-version)') : ''}`)),
+      el('option', { value: '*' }, L('Autre')));
+    if ([...sel.options].some((o) => o.value === was)) sel.value = was;
+    $('fb-fw-field').hidden = id === 'site';
+    $('fb-version-field').hidden = id === 'site' || sel.value !== '*';
+  };
+  $('fb-radio').addEventListener('change', () => { $('fb-fw').value = ''; fbVersions(); });
+  $('fb-fw').addEventListener('change', fbVersions);
+  fbVersions();
   $('fb-send').addEventListener('click', async () => {
     const text = $('fb-text').value.trim(), out = $('fb-result');
     if (text.length < 10) { out.textContent = WHY.short; return; }
     $('fb-send').disabled = true;
     out.textContent = L('Envoi…');
     const err = await sendFeedback({
-      kind: $('fb-kind').value, radio: $('fb-radio').value, version: $('fb-version').value,
+      kind: $('fb-kind').value, radio: $('fb-radio').value,
+      version: $('fb-radio').value === 'site' ? '' : $('fb-fw').value === '*' ? $('fb-version').value : $('fb-fw').value,
       contact: $('fb-contact').value, text, web: $('fb-web').value, lang: LANG,
     });
     $('fb-send').disabled = false;

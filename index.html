@@ -258,7 +258,9 @@
         <select id="fb-kind"><option value="bug">Un bug</option><option value="idee">Une demande d'évolution</option><option value="autre">Autre chose</option></select></div>
       <div class="field"><label for="fb-radio">Poste</label>
         <select id="fb-radio"><option value="rt950">RT-950</option><option value="rd55">RD-55</option><option value="rm08">RM-08</option><option value="site">Cette page</option></select></div>
-      <div class="field"><label for="fb-version">Version ou heure du build (« À propos »)</label><input type="text" id="fb-version" maxlength="60"></div>
+      <div class="field" id="fb-fw-field"><label for="fb-fw">Version du firmware</label>
+        <select id="fb-fw"></select></div>
+      <div class="field" id="fb-version-field" hidden><label for="fb-version">Version ou heure du build (« À propos »)</label><input type="text" id="fb-version" maxlength="60"></div>
       <div class="field"><label for="fb-contact">Indicatif ou e-mail, pour une réponse (facultatif)</label><input type="text" id="fb-contact" maxlength="120" autocomplete="email"></div>
     </div>
     <div class="field"><label for="fb-text">Votre message</label>

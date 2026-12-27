@@ -14,6 +14,8 @@ export const EN = {
     "Back to the Radtel firmware, in a single file",
   "Bug":
     "Bug",
+  "Je ne sais pas":
+    "I don't know",
   "Évolution":
     "Feature",
   "Autre":
@@ -555,6 +557,8 @@ export const EN_HTML = {
     "Something else",
   "Cette page":
     "This page",
+  "Version du firmware":
+    "Firmware version",
   "Version ou heure du build (« À propos »)":
     "Version or build time (“About”)",
   "Indicatif ou e-mail, pour une réponse (facultatif)":
