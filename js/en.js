@@ -4,6 +4,32 @@
 // s'écrit pareil dans les deux langues. tests/all.test.mjs vérifie qu'aucun texte n'est oublié.
 
 export const EN = {
+  "Bug":
+    "Bug",
+  "Évolution":
+    "Feature",
+  "Autre":
+    "Other",
+  "pris en compte":
+    "acknowledged",
+  "fait":
+    "done",
+  "Cette page":
+    "This page",
+  "Le message est trop court : décrivez ce qui se passe en quelques mots.":
+    "The message is too short: describe what happens in a few words.",
+  "Le message est trop long (4000 caractères au plus).":
+    "The message is too long (4000 characters at most).",
+  "Trop de messages envoyés depuis une heure : réessayez plus tard.":
+    "Too many messages sent in the last hour: try again later.",
+  "Le serveur ne répond pas : vérifiez la connexion et réessayez.":
+    "The server does not answer: check the connection and try again.",
+  "Envoi…":
+    "Sending…",
+  "Le message n'est pas parti : réessayez plus tard.":
+    "The message was not sent: try again later.",
+  "Message envoyé, merci.":
+    "Message sent, thank you.",
   " Ko":
     " KB",
   "{} %{}":
@@ -501,6 +527,32 @@ export const EN = {
 };
 
 export const EN_HTML = {
+  "Votre message est envoyé par e-mail à l'auteur des firmwares et <strong>affiché plus bas, visible de tous</strong>, pour que chacun voie ce qui est déjà signalé. L'indicatif ou l'e-mail de réponse n'est pas affiché.":
+    "Your message is sent by e-mail to the author of the firmwares and <strong>shown below, visible to everyone</strong>, so that each can see what has already been reported. The callsign or e-mail for the answer is not shown.",
+  "Déjà signalé ou demandé":
+    "Already reported or asked for",
+  "Signaler un bug, demander une évolution":
+    "Report a bug, ask for a feature",
+  "Sujet":
+    "About",
+  "Un bug":
+    "A bug",
+  "Une demande d'évolution":
+    "A feature request",
+  "Autre chose":
+    "Something else",
+  "Cette page":
+    "This page",
+  "Version ou heure du build (« À propos »)":
+    "Version or build time (“About”)",
+  "Indicatif ou e-mail, pour une réponse (facultatif)":
+    "Callsign or e-mail, for an answer (optional)",
+  "Votre message":
+    "Your message",
+  "Ce que vous avez fait, ce que vous attendiez, ce qui s'est passé…":
+    "What you did, what you expected, what happened…",
+  "Envoyer le message":
+    "Send the message",
   "MultiRX Web — firmware et réglages des postes":
     "MultiRX Web — radio firmware and settings",
   "Mettre à jour le firmware des postes RT-950, RD-55 et RM-08 et régler leurs canaux, satellites, photo SSTV et patch SSB, depuis le navigateur.":
@@ -713,4 +765,4 @@ export const EN_HTML = {
     "No.",
 };
 
-export const SAME = ["Image", "Firmware", "MultiRX Web", "FR", "EN", "Français", "English", "JN18EU", "Version", "Satellites", "Satellite", "NORAD", "Locator", "Mod.", "CTCSS RX", "CTCSS TX", "Photo", "Photos", "25 kHz", "Modulation", "FM", "AM"];
+export const SAME = ["RT-950", "RD-55", "RM-08", "Image", "Firmware", "MultiRX Web", "FR", "EN", "Français", "English", "JN18EU", "Version", "Satellites", "Satellite", "NORAD", "Locator", "Mod.", "CTCSS RX", "CTCSS TX", "Photo", "Photos", "25 kHz", "Modulation", "FM", "AM"];

@@ -6,6 +6,7 @@ import * as ch from './channels.js';
 import * as ssb from './ssb.js';
 import * as sat from './sat.js';
 import { COUNTER, count, countOnce, refresh as refreshCounts, onCounts } from './count.js';
+import { FEEDBACK, sendFeedback, listFeedback } from './feedback.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => {
@@ -896,3 +897,46 @@ function renderCounts() {
 start();
 
 export { LinkError };
+
+// ---- messages des utilisateurs -----------------------------------------------------------------
+
+if (FEEDBACK) {
+  const WHY = {
+    short: L('Le message est trop court : décrivez ce qui se passe en quelques mots.'),
+    long: L('Le message est trop long (4000 caractères au plus).'),
+    rate: L('Trop de messages envoyés depuis une heure : réessayez plus tard.'),
+    network: L('Le serveur ne répond pas : vérifiez la connexion et réessayez.'),
+  };
+  const KIND = { bug: L('Bug'), idee: L('Évolution'), autre: L('Autre') };
+  const STATE = { seen: L('pris en compte'), done: L('fait') };
+  const RADIO = { rt950: 'RT-950', rd55: 'RD-55', rm08: 'RM-08', site: L('Cette page') };
+  const showList = async () => {
+    const items = await listFeedback(), box = $('fb-list');
+    box.replaceChildren(...items.map((it) => el('li', { className: 'fb-item' + (it.state === 'done' ? ' done' : '') },
+      el('p', { className: 'fb-head' },
+        el('span', { className: 'tag' }, KIND[it.kind] || it.kind), ' ',
+        el('strong', {}, RADIO[it.radio] || it.radio),
+        it.version ? ` · ${it.version}` : '', ` · ${day(it.day)}`,
+        STATE[it.state] ? el('span', { className: 'fb-state' }, ` · ${STATE[it.state]}`) : ''),
+      el('p', { className: 'fb-text' }, it.text))));
+    $('fb-list-card').hidden = !items.length;
+  };
+  showList();
+  $('fb-card').hidden = false;
+  $('fb-radio').value = state.radio;
+  $('fb-send').addEventListener('click', async () => {
+    const text = $('fb-text').value.trim(), out = $('fb-result');
+    if (text.length < 10) { out.textContent = WHY.short; return; }
+    $('fb-send').disabled = true;
+    out.textContent = L('Envoi…');
+    const err = await sendFeedback({
+      kind: $('fb-kind').value, radio: $('fb-radio').value, version: $('fb-version').value,
+      contact: $('fb-contact').value, text, web: $('fb-web').value, lang: LANG,
+    });
+    $('fb-send').disabled = false;
+    if (err) { out.textContent = WHY[err] || L("Le message n'est pas parti : réessayez plus tard."); return; }
+    out.textContent = L('Message envoyé, merci.');
+    $('fb-text').value = '';
+    showList();
+  });
+}

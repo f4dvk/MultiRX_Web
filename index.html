@@ -245,6 +245,27 @@
     <p class="hint" id="use-visits"></p>
     <p class="hint">La page compte les opérations réussies, par poste, tous utilisateurs confondus. Elle n'envoie rien d'autre : ni identifiant, ni contenu, ni date, et le compteur ne garde que ces nombres.</p>
   </div>
+  <div class="card" id="fb-card" hidden>
+    <h2>Signaler un bug, demander une évolution</h2>
+    <p class="hint" data-i18n>Votre message est envoyé par e-mail à l'auteur des firmwares et <strong>affiché plus bas, visible de tous</strong>, pour que chacun voie ce qui est déjà signalé. L'indicatif ou l'e-mail de réponse n'est pas affiché.</p>
+    <div class="grid2 fb-grid">
+      <div class="field"><label for="fb-kind">Sujet</label>
+        <select id="fb-kind"><option value="bug">Un bug</option><option value="idee">Une demande d'évolution</option><option value="autre">Autre chose</option></select></div>
+      <div class="field"><label for="fb-radio">Poste</label>
+        <select id="fb-radio"><option value="rt950">RT-950</option><option value="rd55">RD-55</option><option value="rm08">RM-08</option><option value="site">Cette page</option></select></div>
+      <div class="field"><label for="fb-version">Version ou heure du build (« À propos »)</label><input type="text" id="fb-version" maxlength="60"></div>
+      <div class="field"><label for="fb-contact">Indicatif ou e-mail, pour une réponse (facultatif)</label><input type="text" id="fb-contact" maxlength="120" autocomplete="email"></div>
+    </div>
+    <div class="field"><label for="fb-text">Votre message</label>
+      <textarea id="fb-text" rows="7" maxlength="4000" placeholder="Ce que vous avez fait, ce que vous attendiez, ce qui s'est passé…"></textarea></div>
+    <input type="text" id="fb-web" class="fb-trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="run"><button class="primary" id="fb-send">Envoyer le message</button></div>
+    <p class="result" id="fb-result" role="status"></p>
+  </div>
+  <div class="card" id="fb-list-card" hidden>
+    <h2>Déjà signalé ou demandé</h2>
+    <ul id="fb-list"></ul>
+  </div>
 </section>
 
 </main>

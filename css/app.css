@@ -103,7 +103,7 @@ main { max-width: 76rem; margin: 0 auto; padding: 1.25rem; }
 .field { display: grid; gap: 0.3rem; margin-bottom: 0.8rem; }
 .field > label, .grid2 label { font-size: 0.86rem; color: var(--dim); font-weight: 600; }
 .field label:has(input[type="radio"]) { font-weight: 400; color: var(--ink); font-size: 0.95rem; display: flex; gap: 0.45rem; align-items: baseline; }
-select, input[type="text"], input[type="search"], input:not([type]), input[type="file"] {
+select, textarea, input[type="text"], input[type="search"], input:not([type]), input[type="file"] {
   font: inherit; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 0.45rem;
   padding: 0.45rem 0.6rem; width: 100%; min-width: 0;
 }
@@ -216,3 +216,15 @@ html.i18n-wait body { visibility: hidden; }
 .filepick { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
 .filepick button { flex: none; }
 .filepick .name { color: var(--dim); font-size: 0.92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* messages des utilisateurs */
+textarea { resize: vertical; min-height: 7rem; }
+.fb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0 1rem; }
+.fb-trap { position: absolute; left: -100rem; width: 1px; height: 1px; opacity: 0; }
+#use-card + #fb-card, .cols + #fb-card, #fb-list-card { margin-top: 1rem; }
+#fb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
+.fb-item { border-left: 3px solid var(--line); padding-left: 0.7rem; }
+.fb-item.done { opacity: 0.6; }
+.fb-head { font-size: 0.86rem; color: var(--dim); }
+.fb-state { color: var(--accent); font-weight: 600; }
+.fb-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 0.2rem; }

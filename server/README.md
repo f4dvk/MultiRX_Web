@@ -21,3 +21,49 @@ Lire les nombres : ouvrir cette même adresse. Remettre à zéro : supprimer
 
 Seule la page du site peut ajouter (en-tête Origin), et seulement les clés
 connues ; les ajouts simultanés sont sérialisés par un verrou de fichier.
+
+# Messages des utilisateurs (bug, demande d'évolution)
+
+`feedback.php` reçoit le formulaire « Signaler un bug, demander une
+évolution » de l'onglet Aide, envoie le message par e-mail et le garde dans
+`feedback.json` : la page affiche les messages reçus, pour que chacun voie ce
+qui est déjà signalé. L'indicatif ou l'adresse de réponse n'est jamais
+affiché : il n'est que dans le courrier.
+
+## Mise en place
+
+1. Copier `feedback.php` dans le même dossier que `counter.php` (dossier
+   où Apache peut écrire).
+2. Y créer `feedback_to.txt` : une ligne, l'adresse qui reçoit les messages.
+   Ce fichier ne va pas dans le dépôt.
+3. Fermer l'accès direct aux fichiers de données, dans le `.htaccess` du
+   dossier (ou la configuration du site) :
+
+   ```
+   <FilesMatch "^feedback(_to\.txt|_secret\.txt|\.log|\.json|_rate\.json)$">
+     Require all denied
+   </FilesMatch>
+   ```
+
+   Vérifier : `https://<serveur>/multirx/feedback_to.txt` doit répondre 403.
+4. Le serveur doit savoir envoyer du courrier avec `mail()` de PHP (un
+   `sendmail`, `postfix` ou `msmtp` configuré). Essai :
+   `php -r 'var_dump(mail("vous@exemple.fr", "essai", "essai"));'`
+   Sans courrier, le message reste dans `feedback.log` et s'affiche quand
+   même sur la page ; la réponse du script porte alors `"mail": false`.
+5. Vérifier : `https://<serveur>/multirx/feedback.php` doit afficher
+   `{"items":[]}`.
+6. Mettre cette adresse dans `FEEDBACK`, fichier `js/feedback.js`, et
+   publier. Tant qu'elle est vide, le formulaire n'apparaît pas.
+
+## Suivre les messages
+
+Chaque courrier se termine par quatre liens : **pris en compte**, **fait**,
+**masquer** (le message disparaît de la page), **remettre à nouveau**. Ils
+sont signés par une clé tirée au premier message (`feedback_secret.txt`) :
+personne d'autre ne peut changer l'état d'un message. Pour tout effacer,
+supprimer `feedback.json`.
+
+Seule la page du site peut poster (en-tête Origin) ; 4000 caractères au plus,
+5 messages par heure et par adresse IP (gardée une heure, sous forme
+d'empreinte). La page affiche le texte tel quel, jamais comme du HTML.
