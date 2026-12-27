@@ -221,10 +221,13 @@ html.i18n-wait body { visibility: hidden; }
 textarea { resize: vertical; min-height: 7rem; }
 .fb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0 1rem; }
 .fb-trap { position: absolute; left: -100rem; width: 1px; height: 1px; opacity: 0; }
-#use-card + #fb-card, .cols + #fb-card, #fb-list-card { margin-top: 1rem; }
+#fb-list-card { margin-top: 1rem; }
+.tasks button.report { color: var(--warn); font-weight: 650; }
+.tasks button.report::before { content: "✎ "; }
 #fb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.8rem; }
 .fb-item { border-left: 3px solid var(--line); padding-left: 0.7rem; }
 .fb-item.done { opacity: 0.6; }
 .fb-head { font-size: 0.86rem; color: var(--dim); }
 .fb-state { color: var(--accent); font-weight: 600; }
 .fb-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 0.2rem; }
+#fb-card > .hint { margin-bottom: 0.8rem; }

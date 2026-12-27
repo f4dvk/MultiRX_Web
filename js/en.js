@@ -527,6 +527,8 @@ export const EN = {
 };
 
 export const EN_HTML = {
+  "Bug / demande":
+    "Bug / request",
   "Votre message est envoyé par e-mail à l'auteur des firmwares et <strong>affiché plus bas, visible de tous</strong>, pour que chacun voie ce qui est déjà signalé. L'indicatif ou l'e-mail de réponse n'est pas affiché.":
     "Your message is sent by e-mail to the author of the firmwares and <strong>shown below, visible to everyone</strong>, so that each can see what has already been reported. The callsign or e-mail for the answer is not shown.",
   "Déjà signalé ou demandé":

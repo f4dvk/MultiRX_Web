@@ -140,7 +140,7 @@ function selectRadio(id) {
     b.disabled = ['channels', 'photo', 'sats', 'ssb'].includes(t) && !feats.includes(t);
     b.title = b.disabled ? L`Le ${state.radios[id].name} n'a pas cette fonction` : '';
   }
-  if (!['firmware', 'help'].includes(state.tab) && !feats.includes(state.tab)) showTab('firmware');
+  if (!['firmware', 'help', 'report'].includes(state.tab) && !feats.includes(state.tab)) showTab('firmware');
   renderFirmware();
   refreshLinkUi();
 }
@@ -922,7 +922,7 @@ if (FEEDBACK) {
     $('fb-list-card').hidden = !items.length;
   };
   showList();
-  $('fb-card').hidden = false;
+  $('tab-report-btn').hidden = false;
   $('fb-radio').value = state.radio;
   $('fb-send').addEventListener('click', async () => {
     const text = $('fb-text').value.trim(), out = $('fb-result');

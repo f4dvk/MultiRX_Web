@@ -43,6 +43,7 @@
   <button role="tab" data-tab="sats">Satellites</button>
   <button role="tab" data-tab="ssb">Patch SSB</button>
   <button role="tab" data-tab="help">Aide</button>
+  <button role="tab" data-tab="report" id="tab-report-btn" class="report" hidden>Bug / demande</button>
 </nav>
 
 <main>
@@ -245,7 +246,11 @@
     <p class="hint" id="use-visits"></p>
     <p class="hint">La page compte les opérations réussies, par poste, tous utilisateurs confondus. Elle n'envoie rien d'autre : ni identifiant, ni contenu, ni date, et le compteur ne garde que ces nombres.</p>
   </div>
-  <div class="card" id="fb-card" hidden>
+</section>
+
+<!-- ===================================================== Bug, demande -->
+<section id="tab-report" class="tab" hidden>
+  <div class="card" id="fb-card">
     <h2>Signaler un bug, demander une évolution</h2>
     <p class="hint" data-i18n>Votre message est envoyé par e-mail à l'auteur des firmwares et <strong>affiché plus bas, visible de tous</strong>, pour que chacun voie ce qui est déjà signalé. L'indicatif ou l'e-mail de réponse n'est pas affiché.</p>
     <div class="grid2 fb-grid">
