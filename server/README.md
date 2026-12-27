@@ -47,7 +47,10 @@ affiché : il n'est que dans le courrier.
 
    Vérifier : `https://<serveur>/multirx/feedback_to.txt` doit répondre 403.
 4. Le serveur doit savoir envoyer du courrier avec `mail()` de PHP (un
-   `sendmail`, `postfix` ou `msmtp` configuré). Essai :
+   `sendmail`, `postfix` ou `msmtp` configuré). `installer_courrier.sh`
+   installe et règle `msmtp` sur le compte de l'adresse de `feedback_to.txt` ;
+   `essai_mail.sh` envoie un courrier d'essai sans rien poster sur la page ;
+   `proteger_feedback.sh` pose le bloc de l'étape 3. Essai à la main :
    `php -r 'var_dump(mail("vous@exemple.fr", "essai", "essai"));'`
    Sans courrier, le message reste dans `feedback.log` et s'affiche quand
    même sur la page ; la réponse du script porte alors `"mail": false`.
