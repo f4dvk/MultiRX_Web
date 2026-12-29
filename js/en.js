@@ -4,6 +4,8 @@
 // s'écrit pareil dans les deux langues. tests/all.test.mjs vérifie qu'aucun texte n'est oublié.
 
 export const EN = {
+  "Ce fichier remet le firmware Radtel d'origine (V0.30) en une seule fois : au premier démarrage il remet la mémoire du processeur comme à la sortie d'usine, puis le firmware Radtel démarre. Essayé sur un poste. Les réglages et les canaux de notre firmware restent dans le poste et se retrouvent en le reflashant ; le firmware Radtel peut en revanche effacer une partie des images SSTV gardées.":
+    "This file puts the original Radtel firmware (V0.30) back in one go: at the first start it sets the processor memory as it left the factory, then the Radtel firmware starts. Tried on a radio. The settings and channels of our firmware stay in the radio and are found again when it is flashed back; the Radtel firmware may however erase part of the stored SSTV pictures.",
   "Ce fichier remet le firmware Radtel d'origine en une seule fois : au premier démarrage il remet la mémoire du processeur comme à la sortie d'usine, puis le firmware Radtel démarre. Si le poste s'éteint à ce premier allumage, le rallumer. Pas encore essayé sur un poste : si l'écran reste noir, prendre l'« image de retour usine » d'une version précédente, puis le fichier Radtel.":
     "This file puts the original Radtel firmware back in one go: at the first start it sets the processor memory as it left the factory, then the Radtel firmware starts. If the radio switches off at that first power-on, switch it on again. Not yet tried on a radio: if the screen stays dark, take the “factory return image” of an earlier version, then the Radtel file.",
   "C'est le firmware Radtel d'origine : après lui, le poste ne tourne plus avec notre firmware.":
@@ -559,6 +561,8 @@ export const EN = {
 };
 
 export const EN_HTML = {
+  "<strong>RT-950, retour au firmware Radtel</strong> : choisir « Retour au firmware Radtel, en un seul fichier » dans la liste des fichiers et le flasher comme un firmware. Envoyé tel quel, le fichier de Radtel ne démarre pas après notre firmware. Pour revenir ensuite à notre firmware, le flasher normalement : réglages et canaux sont gardés.":
+    "<strong>RT-950, back to the Radtel firmware</strong>: choose “Back to the Radtel firmware, in a single file” in the list of files and flash it like a firmware. Sent as it is, the Radtel file does not start after our firmware. To come back to our firmware afterwards, flash it as usual: settings and channels are kept.",
   "<strong>RM-08, retour au firmware Radtel</strong> : choisir « Retour au firmware Radtel, en un seul fichier » dans la liste des fichiers et le flasher comme un firmware. Envoyé tel quel, le fichier de Radtel laisse l'écran noir. Si le fichier unique ne démarre pas, l'« image de retour usine » des versions précédentes reste valable : l'envoyer, attendre la LED verte fixe, puis envoyer le fichier Radtel avec l'outil du constructeur.":
     "<strong>RM-08, back to the Radtel firmware</strong>: choose “Back to the Radtel firmware, in a single file” in the list of files and flash it like a firmware. Sent as it is, the Radtel file leaves the screen dark. If the single file does not start, the “factory return image” of the earlier versions still works: send it, wait for the steady green LED, then send the Radtel file with the manufacturer's tool.",
   "Bug / demande":

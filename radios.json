@@ -12,6 +12,11 @@
     ],
     "files": [
       {
+        "match": "retour_usine_unique\\.btf$",
+        "label": "Retour au firmware Radtel, en un seul fichier",
+        "role": "stock"
+      },
+      {
         "match": "\\.btf$",
         "label": "Firmware"
       }

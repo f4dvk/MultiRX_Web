@@ -163,6 +163,7 @@ const STEPS = {
     direct: [L('Laisser le bouton du poste sur marche et retirer la batterie.'), L('Tenir les deux touches latérales du bas et remettre la batterie en les tenant : l\'écran reste noir.'),
       L('Brancher le câble de programmation, cliquer sur « Choisir le poste et flasher » et choisir son port série.')],
     warn: '',
+    stock: L('Ce fichier remet le firmware Radtel d\'origine (V0.30) en une seule fois : au premier démarrage il remet la mémoire du processeur comme à la sortie d\'usine, puis le firmware Radtel démarre. Essayé sur un poste. Les réglages et les canaux de notre firmware restent dans le poste et se retrouvent en le reflashant ; le firmware Radtel peut en revanche effacer une partie des images SSTV gardées.'),
   },
   rd55: {
     normal: [L('Batterie en place, poste éteint, câble de programmation branché.'), L('Tenir le PTT et les deux touches latérales, puis allumer en les tenant : l\'écran reste noir et figé.'),

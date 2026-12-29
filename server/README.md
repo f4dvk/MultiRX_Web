@@ -35,7 +35,7 @@ n'est que dans le courrier.
 
 Mettre à jour le script sur le serveur : `sh deployer_feedback.sh
 utilisateur@serveur` (les données ne sont pas touchées, l'ancien script reste
-en `feedback.php.avant`).
+en `~/feedback.php.avant`, hors du site).
 
 ## Mise en place
 
