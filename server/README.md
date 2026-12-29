@@ -27,8 +27,15 @@ connues ; les ajouts simultanés sont sérialisés par un verrou de fichier.
 `feedback.php` reçoit le formulaire « Signaler un bug, demander une
 évolution » de l'onglet Aide, envoie le message par e-mail et le garde dans
 `feedback.json` : la page affiche les messages reçus, pour que chacun voie ce
-qui est déjà signalé. L'indicatif ou l'adresse de réponse n'est jamais
-affiché : il n'est que dans le courrier.
+qui est déjà signalé. Chaque message porte le pseudo choisi par son auteur,
+et chacun peut le commenter, avec un pseudo lui aussi : un courrier part à
+chaque message et à chaque commentaire, avec les liens pour marquer, masquer
+ou retirer. L'indicatif ou l'adresse de réponse n'est jamais affiché : il
+n'est que dans le courrier.
+
+Mettre à jour le script sur le serveur : `sh deployer_feedback.sh
+utilisateur@serveur` (les données ne sont pas touchées, l'ancien script reste
+en `feedback.php.avant`).
 
 ## Mise en place
 

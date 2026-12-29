@@ -252,7 +252,7 @@
 <section id="tab-report" class="tab" hidden>
   <div class="card" id="fb-card">
     <h2>Signaler un bug, demander une évolution</h2>
-    <p class="hint" data-i18n>Votre message est envoyé par e-mail à l'auteur des firmwares et <strong>affiché plus bas, visible de tous</strong>, pour que chacun voie ce qui est déjà signalé. L'indicatif ou l'e-mail de réponse n'est pas affiché.</p>
+    <p class="hint" data-i18n>Votre message est envoyé par e-mail à l'auteur des firmwares et <strong>affiché plus bas avec votre pseudo, visible de tous</strong>, pour que chacun voie ce qui est déjà signalé et puisse le commenter. L'indicatif ou l'e-mail de réponse n'est pas affiché.</p>
     <div class="grid2 fb-grid">
       <div class="field"><label for="fb-kind">Sujet</label>
         <select id="fb-kind"><option value="bug">Un bug</option><option value="idee">Une demande d'évolution</option><option value="autre">Autre chose</option></select></div>
@@ -261,6 +261,7 @@
       <div class="field" id="fb-fw-field"><label for="fb-fw">Version du firmware</label>
         <select id="fb-fw"></select></div>
       <div class="field" id="fb-version-field" hidden><label for="fb-version">Version ou heure du build (« À propos »)</label><input type="text" id="fb-version" maxlength="60"></div>
+      <div class="field"><label for="fb-name">Pseudo, affiché avec le message</label><input type="text" id="fb-name" maxlength="30" autocomplete="nickname"></div>
       <div class="field"><label for="fb-contact">Indicatif ou e-mail, pour une réponse (facultatif)</label><input type="text" id="fb-contact" maxlength="120" autocomplete="email"></div>
     </div>
     <div class="field"><label for="fb-text">Votre message</label>
@@ -271,6 +272,7 @@
   </div>
   <div class="card" id="fb-list-card" hidden>
     <h2>Déjà signalé ou demandé</h2>
+    <p><button id="fb-translate" hidden>Traduire les messages écrits dans l'autre langue</button></p>
     <ul id="fb-list"></ul>
   </div>
 </section>

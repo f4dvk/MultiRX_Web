@@ -918,21 +918,108 @@ if (FEEDBACK) {
     long: L('Le message est trop long (4000 caractères au plus).'),
     rate: L('Trop de messages envoyés depuis une heure : réessayez plus tard.'),
     network: L('Le serveur ne répond pas : vérifiez la connexion et réessayez.'),
+    name: L("Indiquez un pseudo (2 caractères au moins) : il est affiché avec le message et permet de suivre l'échange."),
+    gone: L("Ce message n'est plus affiché, ou il a déjà trop de commentaires."),
+  };
+  // le pseudo est gardé par le navigateur, pour le message suivant et les commentaires
+  const NAME_KEY = 'mrx.fb.name';
+  const savedName = () => { try { return localStorage.getItem(NAME_KEY) || ''; } catch { return ''; } };
+  const keepName = (v) => { try { localStorage.setItem(NAME_KEY, v); } catch { /* navigation privée */ } };
+  $('fb-name').value = savedName();
+  let openId = '';      // le message dont le formulaire de commentaire est ouvert
+  // Les messages écrits dans l'autre langue sont traduits par le traducteur intégré au navigateur
+  // (Chrome et Edge récents), sur l'appareil : rien n'est envoyé à un service. Sans lui, ou si la
+  // langue n'est pas gérée, le texte reste tel qu'il a été écrit. Un message d'avant cette fonction
+  // ne dit pas sa langue : il est pris pour du français.
+  const translators = {};
+  const translator = async (from, asked) => {
+    if (!('Translator' in self)) return null;
+    if (translators[from]) return translators[from];
+    try {
+      const pair = { sourceLanguage: from, targetLanguage: LANG };
+      const st = await self.Translator.availability(pair);
+      if (st === 'unavailable') return null;
+      if (st !== 'available' && !asked) return 'ask';       // à télécharger : il faut un clic
+      return (translators[from] = await self.Translator.create(pair));
+    } catch { return null; }
+  };
+  const translateList = async (nodes, asked) => {
+    let ask = false;
+    for (const nd of nodes) {
+      if (nd.done) continue;
+      const t = await translator(nd.lang, asked);
+      if (t === 'ask') { ask = true; continue; }
+      if (!t) continue;
+      try {
+        nd.p.textContent = await t.translate(nd.text);
+        nd.p.title = nd.text;                               // le texte d'origine, au survol
+        nd.p.after(el('p', { className: 'fb-auto' }, L("Traduction automatique par le navigateur ; le texte d'origine apparaît au survol.")));
+        nd.done = true;
+      } catch { /* ce texte reste tel quel */ }
+    }
+    const btn = $('fb-translate');
+    btn.hidden = !ask;
+    btn.onclick = () => { btn.hidden = true; translateList(nodes, true); };
+  };
+  // Le formulaire de commentaire d'un message, ouvert par son bouton.
+  const replyForm = (it) => {
+    const name = el('input', { type: 'text', maxLength: 30, value: $('fb-name').value.trim() || savedName(), autocomplete: 'nickname' });
+    const text = el('textarea', { rows: 3, maxLength: 1500 });
+    const out = el('p', { className: 'result', role: 'status' });
+    const send = el('button', { className: 'primary' }, L('Envoyer le commentaire'));
+    send.addEventListener('click', async () => {
+      const n = name.value.trim(), t = text.value.trim();
+      if (n.length < 2) { out.textContent = WHY.name; return; }
+      if (t.length < 2) { out.textContent = L('Le commentaire est trop court.'); return; }
+      send.disabled = true;
+      out.textContent = L('Envoi…');
+      const err = await sendFeedback({ reply: it.id, name: n, text: t, web: $('fb-web').value, lang: LANG });
+      send.disabled = false;
+      if (err) {
+        out.textContent = err === 'long' ? L('Le commentaire est trop long (1500 caractères au plus).')
+          : err === 'short' ? L('Le commentaire est trop court.')
+          : WHY[err] || L("Le commentaire n'est pas parti : réessayez plus tard.");
+        return;
+      }
+      keepName(n);
+      if (!$('fb-name').value) $('fb-name').value = n;
+      openId = '';
+      await showList();
+      $('fb-result').textContent = L('Commentaire envoyé, merci.');
+    });
+    return el('div', { className: 'fb-reply-form' },
+      el('div', { className: 'field' }, el('label', {}, L('Votre pseudo')), name),
+      el('div', { className: 'field' }, el('label', {}, L('Votre commentaire')), text),
+      el('div', { className: 'run' }, send), out);
   };
   const KIND = { bug: L('Bug'), idee: L('Évolution'), autre: L('Autre') };
   const STATE = { seen: L('pris en compte'), done: L('fait') };
   const RADIO = { rt950: 'RT-950', rd55: 'RD-55', rm08: 'RM-08', site: L('Cette page') };
-  const showList = async () => {
-    const items = await listFeedback(), box = $('fb-list');
-    box.replaceChildren(...items.map((it) => el('li', { className: 'fb-item' + (it.state === 'done' ? ' done' : '') },
-      el('p', { className: 'fb-head' },
-        el('span', { className: 'tag' }, KIND[it.kind] || it.kind), ' ',
-        el('strong', {}, RADIO[it.radio] || it.radio),
-        it.version ? ` · ${it.version}` : '', ` · ${day(it.day)}`,
-        STATE[it.state] ? el('span', { className: 'fb-state' }, ` · ${STATE[it.state]}`) : ''),
-      el('p', { className: 'fb-text' }, it.text))));
+  async function showList() {
+    const items = await listFeedback(), box = $('fb-list'), other = [];
+    // un texte et son en-tête ; noté pour la traduction s'il n'est pas dans la langue de la page
+    const said = (o, head) => {
+      const p = el('p', { className: 'fb-text' }, o.text), lang = o.lang === 'en' ? 'en' : 'fr';
+      if (lang !== LANG) other.push({ p, text: o.text, lang });
+      return [head, p];
+    };
+    box.replaceChildren(...items.map((it) => {
+      const btn = el('button', { className: 'fb-reply-btn' }, L('Commenter'));
+      btn.addEventListener('click', () => { openId = openId === it.id ? '' : it.id; showList(); });
+      return el('li', { className: 'fb-item' + (it.state === 'done' ? ' done' : '') },
+        ...said(it, el('p', { className: 'fb-head' },
+          el('span', { className: 'tag' }, KIND[it.kind] || it.kind), ' ',
+          el('strong', {}, RADIO[it.radio] || it.radio),
+          it.version ? ` · ${it.version}` : '', it.name ? ` · ${it.name}` : '', ` · ${day(it.day)}`,
+          STATE[it.state] ? el('span', { className: 'fb-state' }, ` · ${STATE[it.state]}`) : '')),
+        ...(Array.isArray(it.replies) && it.replies.length ? [el('ul', { className: 'fb-replies' },
+          ...it.replies.map((r) => el('li', {},
+            ...said(r, el('p', { className: 'fb-head' }, el('strong', {}, r.name || '?'), ` · ${day(r.day)}`)))))] : []),
+        btn, ...(openId === it.id ? [replyForm(it)] : []));
+    }));
     $('fb-list-card').hidden = !items.length;
-  };
+    translateList(other, false);
+  }
   showList();
   $('tab-report-btn').hidden = false;
   $('fb-radio').value = state.radio;
@@ -952,18 +1039,20 @@ if (FEEDBACK) {
   $('fb-fw').addEventListener('change', fbVersions);
   fbVersions();
   $('fb-send').addEventListener('click', async () => {
-    const text = $('fb-text').value.trim(), out = $('fb-result');
+    const text = $('fb-text').value.trim(), out = $('fb-result'), name = $('fb-name').value.trim();
+    if (name.length < 2) { out.textContent = WHY.name; return; }
     if (text.length < 10) { out.textContent = WHY.short; return; }
     $('fb-send').disabled = true;
     out.textContent = L('Envoi…');
     const err = await sendFeedback({
       kind: $('fb-kind').value, radio: $('fb-radio').value,
       version: $('fb-radio').value === 'site' ? '' : $('fb-fw').value === '*' ? $('fb-version').value : $('fb-fw').value,
-      contact: $('fb-contact').value, text, web: $('fb-web').value, lang: LANG,
+      name, contact: $('fb-contact').value, text, web: $('fb-web').value, lang: LANG,
     });
     $('fb-send').disabled = false;
     if (err) { out.textContent = WHY[err] || L("Le message n'est pas parti : réessayez plus tard."); return; }
     out.textContent = L('Message envoyé, merci.');
+    keepName(name);
     $('fb-text').value = '';
     showList();
   });

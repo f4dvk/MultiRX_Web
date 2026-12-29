@@ -40,6 +40,28 @@ export const EN = {
     "The message was not sent: try again later.",
   "Message envoyé, merci.":
     "Message sent, thank you.",
+  "Indiquez un pseudo (2 caractères au moins) : il est affiché avec le message et permet de suivre l'échange.":
+    "Give a nickname (at least 2 characters): it is shown with the message and lets the exchange be followed.",
+  "Ce message n'est plus affiché, ou il a déjà trop de commentaires.":
+    "This message is no longer shown, or it already has too many comments.",
+  "Le commentaire est trop court.":
+    "The comment is too short.",
+  "Le commentaire est trop long (1500 caractères au plus).":
+    "The comment is too long (1500 characters at most).",
+  "Commenter":
+    "Comment",
+  "Votre pseudo":
+    "Your nickname",
+  "Votre commentaire":
+    "Your comment",
+  "Envoyer le commentaire":
+    "Send the comment",
+  "Le commentaire n'est pas parti : réessayez plus tard.":
+    "The comment was not sent: try again later.",
+  "Commentaire envoyé, merci.":
+    "Comment sent, thank you.",
+  "Traduction automatique par le navigateur ; le texte d'origine apparaît au survol.":
+    "Automatic translation by the browser; the original text shows when hovering.",
   " Ko":
     " KB",
   "{} %{}":
@@ -541,8 +563,12 @@ export const EN_HTML = {
     "<strong>RM-08, back to the Radtel firmware</strong>: choose “Back to the Radtel firmware, in a single file” in the list of files and flash it like a firmware. Sent as it is, the Radtel file leaves the screen dark. If the single file does not start, the “factory return image” of the earlier versions still works: send it, wait for the steady green LED, then send the Radtel file with the manufacturer's tool.",
   "Bug / demande":
     "Bug / request",
-  "Votre message est envoyé par e-mail à l'auteur des firmwares et <strong>affiché plus bas, visible de tous</strong>, pour que chacun voie ce qui est déjà signalé. L'indicatif ou l'e-mail de réponse n'est pas affiché.":
-    "Your message is sent by e-mail to the author of the firmwares and <strong>shown below, visible to everyone</strong>, so that each can see what has already been reported. The callsign or e-mail for the answer is not shown.",
+  "Votre message est envoyé par e-mail à l'auteur des firmwares et <strong>affiché plus bas avec votre pseudo, visible de tous</strong>, pour que chacun voie ce qui est déjà signalé et puisse le commenter. L'indicatif ou l'e-mail de réponse n'est pas affiché.":
+    "Your message is sent by e-mail to the author of the firmwares and <strong>shown below with your nickname, visible to everyone</strong>, so that each can see what has already been reported and comment on it. The callsign or e-mail for the answer is not shown.",
+  "Traduire les messages écrits dans l'autre langue":
+    "Translate the messages written in the other language",
+  "Pseudo, affiché avec le message":
+    "Nickname, shown with the message",
   "Déjà signalé ou demandé":
     "Already reported or asked for",
   "Signaler un bug, demander une évolution":

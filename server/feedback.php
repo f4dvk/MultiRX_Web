@@ -6,25 +6,34 @@
 // Chaque message est aussi ajouté à feedback.log, au cas où le courrier
 // n'arriverait pas.
 //
-//   POST feedback.php   corps JSON { kind, radio, version, text, contact, web }
+//   POST feedback.php   corps JSON { kind, radio, version, text, name, contact, web }
 //                       -> { "ok": true } ou { "error": "..." }
-//   GET  feedback.php   -> { "items": [ { id, day, kind, radio, version, text, state } ] }
-//                       les 60 derniers messages, visibles de tous sur la page :
-//                       jamais l'indicatif ni l'adresse de réponse, qui ne sont
-//                       que dans le courrier et dans feedback.log.
+//   POST feedback.php   corps JSON { reply, name, text, web } : un commentaire sous
+//                       le message d'identifiant reply. Un courrier part aussi.
+//   GET  feedback.php   -> { "items": [ { id, day, kind, radio, version, name, text,
+//                       lang, state, replies: [ { c, day, name, text, lang } ] } ] }
+//                       (lang : la langue de la page de l'auteur, pour la traduction
+//                       faite par le navigateur du lecteur)
+//                       les 60 derniers messages, visibles de tous sur la page,
+//                       avec le pseudo choisi par chacun : jamais l'indicatif ni
+//                       l'adresse de réponse, qui ne sont que dans le courrier et
+//                       dans feedback.log.
 //   GET  feedback.php?id=..&do=..&sig=..   les liens du courrier : masquer un
 //                       message (hide), le remontrer (new), le marquer pris en
-//                       compte (seen) ou fait (done). Signés par une clé tirée au
-//                       premier message, dans feedback_secret.txt.
+//                       compte (seen) ou fait (done) ; do=cdel&c=.. retire un
+//                       commentaire. Signés par une clé tirée au premier message,
+//                       dans feedback_secret.txt.
 //
 // Accepté seulement depuis la page du site (en-tête Origin), 4000 caractères
-// au plus, et pas plus de 5 messages par heure et par adresse IP (l'adresse
+// au plus (1500 pour un commentaire), et pas plus de 5 messages ou commentaires
+// par heure et par adresse IP (l'adresse
 // n'est gardée que sous forme d'empreinte, dans feedback_rate.json, une heure).
 
 $ORIGINS = ['https://f4dvk.github.io'];
 $KINDS   = ['bug' => 'Bug', 'idee' => 'Évolution', 'autre' => 'Autre'];
 $RADIOS  = ['rt950' => 'RT-950', 'rd55' => 'RD-55', 'rm08' => 'RM-08', 'site' => 'Site'];
 $PER_HOUR = 5;
+$MAX_REPLIES = 40;                  // par message
 
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 $site = in_array($origin, $ORIGINS, true);
@@ -78,6 +87,23 @@ if ($method === 'GET' && isset($_GET['do'])) {
     // lien du courrier
     header('Content-Type: text/plain; charset=UTF-8');
     $id = (string) ($_GET['id'] ?? ''); $do = (string) $_GET['do'];
+    if ($do === 'cdel') {
+        // retirer un commentaire
+        $c = (string) ($_GET['c'] ?? '');
+        if (!preg_match('/^[0-9a-f]{12}$/', $id) || !preg_match('/^[0-9a-f]{8}$/', $c)
+            || !hash_equals(sig($id, "cdel/$c"), (string) ($_GET['sig'] ?? ''))) done(403, 'Lien refusé.');
+        $found = false;
+        store($STORE, function ($items) use ($id, $c, &$found) {
+            foreach ($items as &$it) {
+                if ($it['id'] !== $id || empty($it['replies'])) continue;
+                $n = count($it['replies']);
+                $it['replies'] = array_values(array_filter($it['replies'], fn($r) => ($r['c'] ?? '') !== $c));
+                if (count($it['replies']) < $n) $found = true;
+            }
+            return $items;
+        });
+        done($found ? 200 : 404, $found ? "Commentaire $c retiré." : 'Commentaire introuvable.');
+    }
     if (!preg_match('/^[0-9a-f]{12}$/', $id) || !in_array($do, $STATES, true)
         || !hash_equals(sig($id, $do), (string) ($_GET['sig'] ?? ''))) done(403, 'Lien refusé.');
     $found = false;
@@ -102,15 +128,27 @@ if (!$site) done(403, '{"error":"origin"}');
 $in = json_decode(file_get_contents('php://input', false, null, 0, 20000), true);
 if (!is_array($in)) done(400, '{"error":"body"}');
 if (($in['web'] ?? '') !== '') done(200, '{"ok":true}');          // champ caché : rempli par un robot
+$reply = isset($in['reply']) ? (string) $in['reply'] : null;        // un commentaire sous ce message
 $kind  = $in['kind'] ?? '';
 $radio = $in['radio'] ?? '';
-if (!isset($KINDS[$kind]) || !isset($RADIOS[$radio])) done(400, '{"error":"field"}');
+if ($reply !== null) { if (!preg_match('/^[0-9a-f]{12}$/', $reply)) done(400, '{"error":"field"}'); }
+else if (!isset($KINDS[$kind]) || !isset($RADIOS[$radio])) done(400, '{"error":"field"}');
 $text = trim((string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]+/u', ' ', (string) ($in['text'] ?? '')));
-if (ulen($text) < 10) done(400, '{"error":"short"}');
-if (ulen($text) > 4000) done(400, '{"error":"long"}');
+if (ulen($text) < ($reply !== null ? 2 : 10)) done(400, '{"error":"short"}');
+if (ulen($text) > ($reply !== null ? 1500 : 4000)) done(400, '{"error":"long"}');
+// le pseudo, affiché avec le message : il permet de suivre qui dit quoi
+$name = line($in['name'] ?? '', 30);
+if (ulen($name) < 2) done(400, '{"error":"name"}');
 $version = line($in['version'] ?? '', 60);
 $contact = line($in['contact'] ?? '', 120);
 $lang    = (($in['lang'] ?? '') === 'en') ? 'en' : 'fr';
+if ($reply !== null) {
+    // le message doit exister, être affiché, et avoir encore de la place
+    $ok = false;
+    foreach (store($STORE) as $it)
+        if ($it['id'] === $reply && ($it['state'] ?? 'new') !== 'hide' && count($it['replies'] ?? []) < $MAX_REPLIES) $ok = true;
+    if (!$ok) done(404, '{"error":"gone"}');
+}
 
 // débit : 5 par heure et par adresse
 $now = time();
@@ -130,28 +168,56 @@ ftruncate($f, 0); rewind($f); fwrite($f, json_encode($rate)); fflush($f);
 flock($f, LOCK_UN); fclose($f);
 if ($busy) done(429, '{"error":"rate"}');
 
+$me = (empty($_SERVER['HTTPS']) ? 'http' : 'https') . '://' . ($_SERVER['HTTP_HOST'] ?? '') . strtok($_SERVER['REQUEST_URI'] ?? '', '?');
+$to = trim((string) @file_get_contents(__DIR__ . '/feedback_to.txt'));
+$headers = "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
+
+if ($reply !== null) {
+    // ---- un commentaire : ajouté au message, puis le courrier
+    $c = bin2hex(random_bytes(4));
+    $about = null;
+    store($STORE, function ($items) use ($reply, $c, $name, $text, $lang, $MAX_REPLIES, &$about) {
+        foreach ($items as &$it) {
+            if ($it['id'] !== $reply || ($it['state'] ?? 'new') === 'hide') continue;
+            if (count($it['replies'] ?? []) >= $MAX_REPLIES) continue;
+            $it['replies'][] = ['c' => $c, 'day' => gmdate('Y-m-d'), 'name' => $name, 'text' => $text, 'lang' => $lang];
+            $about = $it;
+        }
+        return $about ? $items : null;
+    });
+    if (!$about) done(404, '{"error":"gone"}');
+    $body = "Commentaire de : $name\nLangue de la page : $lang\n\n$text\n\n"
+          . "-- Sous le message ({$KINDS[$about['kind']]}, {$RADIOS[$about['radio']]}"
+          . (($about['name'] ?? '') !== '' ? ", de {$about['name']}" : '') . ", {$about['day']}) :\n"
+          . ucut($about['text'], 600) . "\n";
+    @file_put_contents(__DIR__ . '/feedback.log', '--- ' . gmdate('Y-m-d H:i') . " UTC\n$body\n", FILE_APPEND | LOCK_EX);
+    $body .= "\n-- \nCe commentaire est affiché sur la page, avec son pseudo.\n"
+           . "Retirer ce commentaire : $me?id=$reply&do=cdel&c=$c&sig=" . sig($reply, "cdel/$c") . "\n";
+    if (!filter_var($to, FILTER_VALIDATE_EMAIL)) done(200, '{"ok":true,"mail":false,"why":"config"}');
+    $subject = '=?UTF-8?B?' . base64_encode("[MultiRX Web] Commentaire - {$RADIOS[$about['radio']]}") . '?=';
+    if (!@mail($to, $subject, $body, $headers)) done(200, '{"ok":true,"mail":false,"why":"mail"}');
+    done(200, '{"ok":true}');
+}
+
 $body = "Type : {$KINDS[$kind]}\nPoste : {$RADIOS[$radio]}\nVersion : " . ($version ?: '-')
-      . "\nRéponse à : " . ($contact ?: '-') . "\nLangue de la page : $lang\n\n$text\n";
+      . "\nPseudo : $name\nRéponse à : " . ($contact ?: '-') . "\nLangue de la page : $lang\n\n$text\n";
 @file_put_contents(__DIR__ . '/feedback.log', '--- ' . gmdate('Y-m-d H:i') . " UTC\n$body\n", FILE_APPEND | LOCK_EX);
 
 // la liste publique : le message, sans l'indicatif ni l'adresse de réponse
 $id = bin2hex(random_bytes(6));
-store($STORE, function ($items) use ($id, $kind, $radio, $version, $text) {
+store($STORE, function ($items) use ($id, $kind, $radio, $version, $name, $text, $lang) {
     $items[] = ['id' => $id, 'day' => gmdate('Y-m-d'), 'kind' => $kind, 'radio' => $radio,
-                'version' => $version, 'text' => $text, 'state' => 'new'];
+                'version' => $version, 'name' => $name, 'text' => $text, 'lang' => $lang, 'state' => 'new'];
     return array_slice($items, -500);
 });
-$me = (empty($_SERVER['HTTPS']) ? 'http' : 'https') . '://' . ($_SERVER['HTTP_HOST'] ?? '') . strtok($_SERVER['REQUEST_URI'] ?? '', '?');
-$body .= "\n-- \nCe message est affiché sur la page (sans l'indicatif ni l'adresse de réponse).\n";
+$body .= "\n-- \nCe message est affiché sur la page, avec son pseudo (sans l'indicatif ni l'adresse de réponse).\n";
 foreach (['seen' => 'Marquer « pris en compte »', 'done' => 'Marquer « fait »', 'hide' => 'Masquer', 'new' => 'Remettre à « nouveau »'] as $do => $label)
     $body .= "$label : $me?id=$id&do=$do&sig=" . sig($id, $do) . "\n";
 
-$to = trim((string) @file_get_contents(__DIR__ . '/feedback_to.txt'));
 // sans adresse ou sans courrier, le message est quand même gardé et affiché : la page
 // ne doit pas inviter à le renvoyer ; "mail": false le dit à qui essaie le script
 if (!filter_var($to, FILTER_VALIDATE_EMAIL)) done(200, '{"ok":true,"mail":false,"why":"config"}');
 $subject = '=?UTF-8?B?' . base64_encode("[MultiRX Web] {$KINDS[$kind]} - {$RADIOS[$radio]}") . '?=';
-$headers = "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit";
 if (filter_var($contact, FILTER_VALIDATE_EMAIL)) $headers .= "\r\nReply-To: $contact";
 if (!@mail($to, $subject, $body, $headers)) done(200, '{"ok":true,"mail":false,"why":"mail"}');
 done(200, '{"ok":true}');

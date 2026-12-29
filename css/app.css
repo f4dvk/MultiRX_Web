@@ -231,3 +231,7 @@ textarea { resize: vertical; min-height: 7rem; }
 .fb-state { color: var(--accent); font-weight: 600; }
 .fb-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 0.2rem; }
 #fb-card > .hint { margin-bottom: 0.8rem; }
+.fb-replies { list-style: none; margin: 0.5rem 0 0 0.6rem; padding: 0 0 0 0.7rem; border-left: 2px solid var(--line); display: grid; gap: 0.5rem; }
+.fb-reply-btn { margin-top: 0.5rem; font-size: 0.86rem; }
+.fb-reply-form { margin-top: 0.6rem; max-width: 40rem; }
+.fb-auto { font-size: 0.78rem; color: var(--dim); font-style: italic; margin-top: 0.15rem; }
