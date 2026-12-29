@@ -296,14 +296,20 @@ async function checkFresh() {
   const mine = state.manifest?.radios[id]?.releases[0];
   if (!mine) return;
   try {
-    let tag = sessionStorage.getItem('mrx.latest.' + id);
+    // Gardé pour l'onglet avec sa date : une réponse d'avant la dernière recopie du site ne doit pas
+    // faire annoncer comme « nouvelle » une publication plus ancienne que celle proposée ici.
+    const key = 'mrx.latest2.' + id;
+    let [tag, at] = (sessionStorage.getItem(key) || '|').split('|');
     if (!tag) {
       const r = await fetch(`https://api.github.com/repos/${state.radios[id].repo}/releases?per_page=1`, { headers: { Accept: 'application/vnd.github+json' } });
       if (!r.ok) return;
-      tag = (await r.json())[0]?.tag_name || '';
-      sessionStorage.setItem('mrx.latest.' + id, tag);
+      const rel = (await r.json())[0];
+      tag = rel?.tag_name || '';
+      at = rel?.published_at || '';
+      sessionStorage.setItem(key, tag + '|' + at);
     }
     if (id !== state.radio || !tag || tag === mine.tag) return;
+    if (!at || !mine.published || Date.parse(at) <= Date.parse(mine.published)) return;
     hint.textContent = L`Le dépôt vient de publier ${tag} : elle sera proposée ici dans l'heure. En attendant, la télécharger depuis GitHub et la choisir ci-dessous.`;
     hint.hidden = false;
   } catch { /* hors ligne : on garde ce que le site a */ }
