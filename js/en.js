@@ -14,6 +14,8 @@ export const EN = {
     "Radtel firmware sent. If the radio switches off at the first power-on, switch it on again.",
   "Retour au firmware Radtel, en un seul fichier":
     "Back to the Radtel firmware, in a single file",
+  "Retour au firmware Radtel V0.16, en un seul fichier":
+    "Back to the Radtel V0.16 firmware, in a single file",
   "Bug":
     "Bug",
   "Je ne sais pas":
