@@ -42,6 +42,7 @@
   <button role="tab" data-tab="photo">Photo SSTV</button>
   <button role="tab" data-tab="sats">Satellites</button>
   <button role="tab" data-tab="ssb">Patch SSB</button>
+  <button role="tab" data-tab="app">Appli Android</button>
   <button role="tab" data-tab="help">Aide</button>
   <button role="tab" data-tab="report" id="tab-report-btn" class="report" hidden>Bug / demande</button>
 </nav>
@@ -201,6 +202,30 @@
   </div>
 </section>
 
+<!-- ===================================================== Appli Android -->
+<section id="tab-app" class="tab" hidden>
+  <div class="cols">
+    <div class="card">
+      <h2>MultiRX Link, l'application Android</h2>
+      <p class="hint" data-i18n>Elle relie le téléphone au poste par Bluetooth : écran du poste et télécommande, carte des stations APRS et des radiosondes, messages, décodeurs, canaux et relais, satellites, photo SSTV. La même application sert à tous les postes.</p>
+      <dl class="facts" id="app-facts"></dl>
+      <div class="run"><a class="button primary" id="app-get" href="#" hidden>Télécharger l'application (.apk)</a>
+        <span class="hint" id="app-count"></span></div>
+      <p class="hint" id="app-none" data-i18n hidden>La publication de l'application n'a pas pu être lue : la télécharger depuis <a href="https://github.com/f4dvk/MultiRX_Link/releases/latest">sa page GitHub</a>.</p>
+      <details class="notes" id="app-notes" hidden><summary>Notes de cette version</summary><pre></pre></details>
+    </div>
+    <div class="card prose">
+      <h2>Installer</h2>
+      <ul>
+        <li data-i18n>Ouvrir cette page <strong>sur le téléphone</strong> et télécharger le fichier, ou le télécharger sur l'ordinateur et le copier sur le téléphone.</li>
+        <li data-i18n>Ouvrir le fichier <code>.apk</code> : Android demande d'autoriser l'installation depuis cette source (le navigateur ou le gestionnaire de fichiers). L'application n'est pas sur le Play Store.</li>
+        <li data-i18n>Une version déjà installée est mise à jour, ses réglages sont gardés.</li>
+        <li data-i18n><strong>Bluetooth</strong> : une seule application à la fois peut être reliée au poste. Fermer cette page, ou sa liaison, avant de connecter le téléphone.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
 <!-- ===================================================== Aide -->
 <section id="tab-help" class="tab" hidden>
   <div class="cols">
@@ -245,6 +270,7 @@
       </table>
     </div>
     <p class="hint" id="use-visits"></p>
+    <p class="hint" id="use-app"></p>
     <p class="hint">La page compte les opérations réussies, par poste, tous utilisateurs confondus. Elle n'envoie rien d'autre : ni identifiant, ni contenu, ni date, et le compteur ne garde que ces nombres.</p>
   </div>
 </section>

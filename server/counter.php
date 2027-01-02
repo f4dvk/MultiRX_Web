@@ -11,7 +11,7 @@
 // depuis la page du site (en-tête Origin).
 
 $ORIGINS = ['https://f4dvk.github.io'];
-$KEYS = ['visite'];
+$KEYS = ['visite', 'appli/telechargement'];
 foreach (['rt950', 'rd55', 'rm08'] as $r) {
     foreach (['flash/%/ok', 'flash/%/echec', 'liaison/%/cable', 'liaison/%/bluetooth',
         'envoi/%/canaux', 'envoi/%/photo', 'envoi/%/satellites', 'envoi/%/ssb'] as $k) {

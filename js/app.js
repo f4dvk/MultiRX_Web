@@ -140,7 +140,7 @@ function selectRadio(id) {
     b.disabled = ['channels', 'photo', 'sats', 'ssb'].includes(t) && !feats.includes(t);
     b.title = b.disabled ? L`Le ${state.radios[id].name} n'a pas cette fonction` : '';
   }
-  if (!['firmware', 'help', 'report'].includes(state.tab) && !feats.includes(state.tab)) showTab('firmware');
+  if (!['firmware', 'app', 'help', 'report'].includes(state.tab) && !feats.includes(state.tab)) showTab('firmware');
   renderFirmware();
   refreshLinkUi();
 }
@@ -881,14 +881,44 @@ async function start() {
   const want = location.hash.slice(1);
   showTab(document.querySelector(`[data-tab="${CSS.escape(want)}"]`) ? want : 'firmware');
   selectRadio(state.radio);
+  renderApp();
   renderChannels();
   facts('ph-facts', [[L('Image'), L('aucune photo choisie')]]);
   refreshLinkUi();
   if (COUNTER) {
-    onCounts((c) => { counts = c; renderRadios(); renderCounts(); });
+    onCounts((c) => { counts = c; renderRadios(); renderCounts(); renderAppCount(); });
     refreshCounts();
     countOnce('visite');
   }
+}
+
+// ---- application Android : la dernière publication de son dépôt, téléchargée depuis GitHub ------
+
+function renderApp() {
+  const app = state.manifest?.app;
+  $('app-none').hidden = !!app;
+  $('app-get').hidden = !app;
+  if (!app) return;
+  const f = app.file;
+  facts('app-facts', [[L('Version'), `${app.name} — ${day(app.published)}`],
+    [L('Fichier'), `${f.name} — ${(f.size / 1048576).toLocaleString(LOCALE, { maximumFractionDigits: 1 })} ${L('Mo')}`],
+    ...(f.sha256 ? [['SHA-256', f.sha256]] : [])]);
+  const get = $('app-get');
+  get.href = f.url;
+  // un téléchargement lancé d'ici : compté une fois par session, le lien fait le reste
+  get.onclick = () => { countOnce('appli/telechargement'); };
+  const notes = $('app-notes');
+  const en = LANG === 'en' && app.notes_en;
+  notes.hidden = !app.notes;
+  notes.querySelector('summary').textContent = en || LANG === 'fr' ? L('Notes de cette version') : L('Notes de cette version (en français)');
+  notes.querySelector('pre').textContent = en || app.notes;
+  renderAppCount();
+}
+
+function renderAppCount() {
+  if (!counts) return;
+  const n = counts['appli/telechargement'] || 0;
+  $('app-count').textContent = L`${n.toLocaleString(LOCALE)} téléchargement(s) depuis cette page`;
 }
 
 /** Liste des versions du formulaire « Bug / demande » : posée plus bas, si le formulaire existe. */
@@ -905,6 +935,7 @@ function renderCounts() {
   }
   $('use-table').tBodies[0].replaceChildren(...rows);
   $('use-visits').textContent = L`${n('visite')} visite(s) de la page.`;
+  $('use-app').textContent = L`${n('appli/telechargement')} téléchargement(s) de l'application Android.`;
   $('use-card').hidden = false;
 }
 start();

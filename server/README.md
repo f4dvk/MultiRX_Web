@@ -22,6 +22,11 @@ Lire les nombres : ouvrir cette même adresse. Remettre à zéro : supprimer
 Seule la page du site peut ajouter (en-tête Origin), et seulement les clés
 connues ; les ajouts simultanés sont sérialisés par un verrou de fichier.
 
+Une nouvelle clé (par exemple `appli/telechargement`, les téléchargements de
+l'application Android) n'est comptée qu'une fois le script du serveur mis à
+jour : `sh deployer_compteur.sh utilisateur@serveur` (les nombres ne sont pas
+touchés, l'ancien script reste en `~/counter.php.avant`, hors du site).
+
 # Messages des utilisateurs (bug, demande d'évolution)
 
 `feedback.php` reçoit le formulaire « Signaler un bug, demander une

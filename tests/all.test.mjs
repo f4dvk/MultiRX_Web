@@ -409,13 +409,14 @@ test('compteur : clés admises, origine, cumul', async () => {
   const r = await call('POST', '/?k=liaison/rm08/bluetooth');
   assert.deepEqual(r.body.counts, { 'flash/rt950/ok': 2, 'liaison/rm08/bluetooth': 1 });
   assert.equal(r.cors, 'https://f4dvk.github.io');
+  assert.equal((await call('POST', '/?k=appli/telechargement')).status, 200);
   assert.equal((await call('POST', '/?k=flash/autre/ok')).status, 400);
   assert.equal((await call('POST', '/?k=__proto__')).status, 400);
   assert.equal((await call('POST', '/?k=visite', 'https://ailleurs.example')).status, 403);
   assert.equal((await call('POST', '/?k=visite', 'http://localhost:8950')).status, 403);      // les essais ne comptent pas
   assert.equal((await call('GET', '/', 'http://localhost:8950')).cors, 'http://localhost:8950');
   assert.equal((await call('OPTIONS', '/')).status, 204);
-  assert.deepEqual((await call('GET', '/')).body.counts, { 'flash/rt950/ok': 2, 'liaison/rm08/bluetooth': 1 });
+  assert.deepEqual((await call('GET', '/')).body.counts, { 'flash/rt950/ok': 2, 'liaison/rm08/bluetooth': 1, 'appli/telechargement': 1 });
 });
 
 // ---- deux langues ------------------------------------------------------------------------------

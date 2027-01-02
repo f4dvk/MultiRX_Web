@@ -560,6 +560,12 @@ export const EN = {
     "Release notes",
   "Notes de cette version (en français)":
     "Release notes (in French)",
+  "{} téléchargement(s) depuis cette page":
+    "{0} download(s) from this page",
+  "{} téléchargement(s) de l'application Android.":
+    "{0} download(s) of the Android app.",
+  "Mo":
+    "MB",
 };
 
 export const EN_HTML = {
@@ -809,6 +815,26 @@ export const EN_HTML = {
     "Save in the radio",
   "N°":
     "No.",
+  "Appli Android":
+    "Android app",
+  "MultiRX Link, l'application Android":
+    "MultiRX Link, the Android app",
+  "Elle relie le téléphone au poste par Bluetooth : écran du poste et télécommande, carte des stations APRS et des radiosondes, messages, décodeurs, canaux et relais, satellites, photo SSTV. La même application sert à tous les postes.":
+    "It links the phone to the radio over Bluetooth: radio screen and remote control, map of APRS stations and radiosondes, messages, decoders, channels and repeaters, satellites, SSTV picture. The same app serves every radio.",
+  "Télécharger l'application (.apk)":
+    "Download the app (.apk)",
+  "La publication de l'application n'a pas pu être lue : la télécharger depuis <a href=\"https://github.com/f4dvk/MultiRX_Link/releases/latest\">sa page GitHub</a>.":
+    "The app release could not be read: download it from <a href=\"https://github.com/f4dvk/MultiRX_Link/releases/latest\">its GitHub page</a>.",
+  "Installer":
+    "Installing",
+  "Ouvrir cette page <strong>sur le téléphone</strong> et télécharger le fichier, ou le télécharger sur l'ordinateur et le copier sur le téléphone.":
+    "Open this page <strong>on the phone</strong> and download the file, or download it on the computer and copy it to the phone.",
+  "Ouvrir le fichier <code>.apk</code> : Android demande d'autoriser l'installation depuis cette source (le navigateur ou le gestionnaire de fichiers). L'application n'est pas sur le Play Store.":
+    "Open the <code>.apk</code> file: Android asks to allow installing from this source (the browser or the file manager). The app is not on the Play Store.",
+  "Une version déjà installée est mise à jour, ses réglages sont gardés.":
+    "A version already installed is updated, its settings are kept.",
+  "<strong>Bluetooth</strong> : une seule application à la fois peut être reliée au poste. Fermer cette page, ou sa liaison, avant de connecter le téléphone.":
+    "<strong>Bluetooth</strong>: only one application at a time can be linked to the radio. Close this page, or its link, before connecting the phone.",
 };
 
 export const SAME = ["RT-950", "RD-55", "RM-08", "Image", "Firmware", "MultiRX Web", "FR", "EN", "Français", "English", "JN18EU", "Version", "Satellites", "Satellite", "NORAD", "Locator", "Mod.", "CTCSS RX", "CTCSS TX", "Photo", "Photos", "25 kHz", "Modulation", "FM", "AM"];

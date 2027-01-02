@@ -10,7 +10,7 @@
 
 const ORIGINS = ['https://f4dvk.github.io'];
 const RADIOS = ['rt950', 'rd55', 'rm08'];
-const KEYS = new Set(['visite']);
+const KEYS = new Set(['visite', 'appli/telechargement']);
 for (const r of RADIOS) {
   for (const k of ['flash/%/ok', 'flash/%/echec', 'liaison/%/cable', 'liaison/%/bluetooth',
     'envoi/%/canaux', 'envoi/%/photo', 'envoi/%/satellites', 'envoi/%/ssb']) KEYS.add(k.replace('%', r));

@@ -21,6 +21,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(process.argv[2] || ROOT);
 const KEEP = 3;                 // releases gardées par poste
 const AGENT = 'multirx-web-sync';
+const APP_REPO = 'f4dvk/MultiRX_Link';   // l'application Android : un lien vers sa dernière publication
 
 const RADIOS = JSON.parse(await readFile(join(ROOT, 'radios.json'), 'utf8'));
 const CHECK = { rd55: rd55Check, rt950: rt950Check, rm08: rm08Check };
@@ -74,7 +75,21 @@ async function firmwares() {
     if (!out.length) throw new Error(`${radio.repo} : aucune release exploitable`);
     manifest.radios[id] = { repo: radio.repo, releases: out };
   }
+  // l'appli n'est pas recopiée : un lien ordinaire se télécharge depuis GitHub.
+  // Dépôt injoignable : la page n'a pas de carte « appli », les firmwares restent.
+  try { manifest.app = await application(); } catch (e) { console.warn('  appli écartée : ' + e.message); }
   await writeFile(join(OUT, 'firmware/manifest.json'), JSON.stringify(manifest, null, 1));
+}
+
+async function application() {
+  const rel = await get(`https://api.github.com/repos/${APP_REPO}/releases/latest`,
+    { json: true, accept: 'application/vnd.github+json' });
+  const a = rel.assets.find((x) => /\.apk$/i.test(x.name));
+  if (!a) throw new Error(`${rel.tag_name} : pas de fichier .apk`);
+  const sha = /^sha256:([0-9a-f]{64})$/.exec(a.digest || '');
+  console.log(`  appli ${rel.tag_name} : ${a.name}`);
+  return { repo: APP_REPO, tag: rel.tag_name, name: rel.name || rel.tag_name, published: rel.published_at, url: rel.html_url,
+    ...splitNotes(rel.body || ''), file: { name: a.name, size: a.size, sha256: sha ? sha[1] : '', url: a.browser_download_url } };
 }
 
 async function satellites() {
